@@ -71,6 +71,13 @@ describe('renderDetailHtml', () => {
     }
   });
 
+  it('成交量子图右轴标出窗口峰值刻度', () => {
+    const html = renderDetailHtml();
+    expect(html).toContain('class="volax"');
+    expect(html).toContain('const fmtVolAxis=');
+    expect(html).toContain('fmtVolAxis(g.volMax)');
+  });
+
   it('十字光标在价格轴与时间轴浮出读数气泡', () => {
     const html = renderDetailHtml();
     const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];

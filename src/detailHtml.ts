@@ -167,6 +167,7 @@ ${INLINE_VIEW}
   });
   const fmtVol=function(v){ if(v>=10000) return (v/10000).toFixed(2)+'万手'; return Math.round(v)+'手'; };
   const fmtAmt=function(v){ if(v>=1e12) return (v/1e12).toFixed(2)+'万亿'; if(v>=1e8) return (v/1e8).toFixed(2)+'亿'; if(v>=1e4) return (v/1e4).toFixed(2)+'万'; return Math.round(v); };
+  const fmtVolAxis=function(v){ if(v>=1e8) return (v/1e8).toFixed(1)+'亿'; if(v>=1e4) return (v/1e4).toFixed(0)+'万'; return Math.round(v)+''; };
   const cls=function(p,c){ return p>c?'up':p<c?'down':'flat'; };
   const sign=function(n){ return n>=0?'+':''; };
   // 价格小数位：基金类（沪5xx/深1xx，最小变动0.001元）3 位，股票/指数 2 位
@@ -613,6 +614,7 @@ ${INLINE_VIEW}
     const gridH=g.yTicks.map(t=>'<line class="grid" x1="0" y1="'+t.y+'" x2="'+plotR+'" y2="'+t.y+'"></line>').join('');
     const gridV=g.xTicks.map(t=>'<line class="grid" x1="'+t.x+'" y1="0" x2="'+t.x+'" y2="'+g.volBottom+'"></line>').join('');
     const yLab=g.yTicks.map(t=>'<text x="'+(plotR+4)+'" y="'+(t.y+3)+'" dominant-baseline="hanging">'+t.label+'</text>').join('');
+    const volLab=g.volMax>1?('<text class="volax" x="'+(plotR+4)+'" y="'+(g.mainH+8)+'" dominant-baseline="hanging">'+fmtVolAxis(g.volMax)+'</text>'):'';
     const xLab=g.xTicks.map(t=>'<text x="'+t.x+'" y="'+(g.volBottom+Math.round(g.labelH/2)+3)+'" text-anchor="middle">'+t.label+'</text>').join('');
     const bars=g.bars.map(b=>'<rect class="v '+b.cls+'" x="'+b.x.toFixed(1)+'" y="'+b.y.toFixed(1)+'" width="'+b.w.toFixed(2)+'" height="'+b.h.toFixed(1)+'"></rect>').join('');
     const pxCls=cls(g.lastPrice,m.prevClose);
@@ -623,7 +625,7 @@ ${INLINE_VIEW}
     const avgEndEl=g.avgLine&&lastPt.ay!=null?('<text class="avgEnd" x="'+plotR+'" y="'+(lastPt.ay-4).toFixed(1)+'" text-anchor="end">均价 '+(g.lastAvg!=null?pf(g.lastAvg):'')+'</text>'):'';
     return '<div class="tip" id="tip"></div>'+
       '<svg class="chart" id="chart" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
-      gridV+gridH+yLab+
+      gridV+gridH+yLab+volLab+
       '<g id="vol">'+bars+'</g>'+
       '<line class="base" x1="0" y1="'+g.baseY+'" x2="'+plotR+'" y2="'+g.baseY+'"></line>'+
       '<text x="0" y="'+(g.baseY-4)+'">昨收 '+pf(m.prevClose)+'</text>'+
@@ -695,6 +697,8 @@ ${INLINE_VIEW}
     const plotR=g.padL+g.plotW;
     const gridH=g.yTicks.map(t=>'<line class="grid" x1="0" y1="'+t.y+'" x2="'+plotR+'" y2="'+t.y+'"></line>').join('');
     const yLab=g.yTicks.map(t=>'<text x="'+(plotR+4)+'" y="'+(t.y+3)+'" dominant-baseline="hanging">'+t.label+'</text>').join('');
+    // 量能只标窗口峰值：一根刻度就够判断量级，不挤占窄面板右轴
+    const volLab=g.volMax>1?('<text class="volax" x="'+(plotR+4)+'" y="'+(g.mainH+8)+'" dominant-baseline="hanging">'+fmtVolAxis(g.volMax)+'</text>'):'';
     const xLab=g.xTicks.map(t=>'<text x="'+t.x+'" y="'+(g.volBottom+Math.round(g.labelH/2)+3)+'" text-anchor="middle">'+t.label+'</text>').join('');
     const candles=g.candles.map(c=>{
       const wick='<line x1="'+(c.x+c.w/2)+'" y1="'+c.wickY1+'" x2="'+(c.x+c.w/2)+'" y2="'+c.wickY2+'" class="'+c.cls+'"></line>';
@@ -729,7 +733,7 @@ ${INLINE_VIEW}
       '</div>';
     return legend+'<div class="tip" id="tip"></div>'+
       '<svg class="chart'+(g.view.count<total?' pannable':'')+'" id="chart" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
-      clip+gridH+yLab+
+      clip+gridH+yLab+volLab+
       '<g clip-path="url(#kclip)">'+
       '<g id="candles">'+candles+'</g>'+
       maEls+

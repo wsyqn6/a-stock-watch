@@ -63,6 +63,8 @@ export interface MinuteChartGeometry {
   volBottom: number;
   /** 底部时间轴带的高度：webview 用它把日期文字垂直居中 */
   labelH: number;
+  /** 窗口内最大成交量，右轴据此标出量能刻度 */
+  volMax: number;
   priceLine: string;
   avgLine: string | null;
   baseY: number;
@@ -191,6 +193,7 @@ export function layoutMinuteView(
     plotW,
     volBottom,
     labelH,
+    volMax: vmax,
     priceLine: pricePts.join(' '),
     avgLine: avgUsable && avgPts.length > 0 ? avgPts.join(' ') : null,
     baseY: y(prevClose),
@@ -231,6 +234,8 @@ export interface KlineGeometry {
   volBottom: number;
   /** 底部时间轴带的高度：webview 用它把日期文字垂直居中 */
   labelH: number;
+  /** 窗口内最大成交量，右轴据此标出量能刻度 */
+  volMax: number;
   /** start 允许小数（缩放锚定需要亚根精度），count 恒为整数 */
   view: { start: number; count: number };
   /** 单根 K 线占用的横向槽宽（含间隙），拖动平移与缩放锚定按它换算像素 */
@@ -388,6 +393,7 @@ export function layoutKlineView(
     plotW,
     volBottom,
     labelH,
+    volMax: vmax,
     view: { start, count },
     cw,
     candles,

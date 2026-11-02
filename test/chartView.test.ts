@@ -53,6 +53,7 @@ describe('layoutMinuteView', () => {
     expect(g.pts[0].x).toBeCloseTo(g.padL, 6);
     expect(g.pts[2].x).toBeCloseTo(g.padL + g.plotW, 6);
     expect(g.volBottom).toBe(g.mainH + 6 + g.volH);
+    expect(g.volMax).toBe(8);
   });
 
   it('returns null for a single point or a zero-size box', () => {
@@ -86,6 +87,7 @@ describe('layoutKlineView', () => {
     const g = layoutKlineView(series, { start: 0, count: 20 }, 640, 276, 2)!;
     const maxBar = Math.max(...g.volBars.map((b) => b.h));
     expect(maxBar).toBeCloseTo(g.volH - 2, 1);
+    expect(g.volMax).toBe(500 + 19);
   });
 
   it('formats price labels with the given decimals', () => {
