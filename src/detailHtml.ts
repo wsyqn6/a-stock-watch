@@ -44,6 +44,7 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 /* 名称吃掉剩余宽度并省略，价格与涨跌固定不被挤压（窄侧栏常见长 ETF 名称） */
 .head .nm{font-size:15px;font-weight:600;letter-spacing:.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .head .cd{font-size:11px;color:var(--vscode-descriptionForeground);padding-left:2px;flex:none}
+.head .badge{flex:none;align-self:center;font-size:10px;line-height:14px;padding:0 4px;border-radius:3px;color:var(--vscode-descriptionForeground);border:1px solid var(--vscode-editorWidget-border)}
 .head .px{font-size:26px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-left:auto;flex:none;white-space:nowrap}
 .head .px .sig{margin-right:4px;vertical-align:2px}
 .sig{width:16px;height:16px;display:inline-block}
@@ -172,6 +173,8 @@ ${INLINE_VIEW}
   const esc=function(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));};
   const hm=function(t){ return t.slice(0,2)+':'+t.slice(2); };
   const TABS=['分时','日K','周K','月K'];
+  /** 头部状态角标文案；交易中不挂角标，避免盘中一直占位 */
+  const PHASE_TEXT={pre:'未开盘',break:'午休',closed:'已收盘',suspended:'停牌',delisted:'退市'};
   /** K 线缩放下限（可见根数），再小则蜡烛过宽失去意义 */
   const KLINE_MIN_POINTS=10;
   /** 每格滚轮/每次点按钮的缩放比例 */
@@ -279,7 +282,8 @@ ${INLINE_VIEW}
     return SIG.flat;
   };
   const headInner=function(m,pxCls,price,change,changePct){
-    return '<span class="nm">'+esc(m.name)+'</span><span class="cd">'+esc(m.code)+'</span>'+
+    const badge=PHASE_TEXT[m.phase]?'<span class="badge">'+PHASE_TEXT[m.phase]+'</span>':'';
+    return '<span class="nm">'+esc(m.name)+'</span><span class="cd">'+esc(m.code)+'</span>'+badge+
       '<span class="px '+pxCls+'">'+sig(m)+' '+pf(price)+'</span>'+
       '<span class="chg '+pxCls+'">'+sign(change)+pf(change)+'&nbsp;'+sign(changePct)+changePct.toFixed(2)+'%</span>';
   };

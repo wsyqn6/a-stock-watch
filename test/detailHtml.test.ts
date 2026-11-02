@@ -62,6 +62,15 @@ describe('renderDetailHtml', () => {
     expect(code).toContain('zoomKlineView(v,total,next,px,g.plotW)');
   });
 
+  it('头部挂交易状态角标，文案由 host 下发的阶段决定', () => {
+    const html = renderDetailHtml();
+    expect(html).toContain('class="badge"');
+    expect(html).toContain('PHASE_TEXT[m.phase]');
+    for (const text of ['停牌', '退市', '已收盘', '未开盘', '午休']) {
+      expect(html).toContain(text);
+    }
+  });
+
   it('挂载拖动平移交互', () => {
     const html = renderDetailHtml();
     const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];

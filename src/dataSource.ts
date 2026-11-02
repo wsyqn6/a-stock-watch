@@ -614,6 +614,29 @@ export function isPreOpen(now: Date = new Date()): boolean {
   return bj.getUTCHours() * 60 + bj.getUTCMinutes() <= MORNING_OPEN;
 }
 
+/** 详情页状态角标用的行情阶段。 */
+export type QuotePhase = 'open' | 'pre' | 'break' | 'closed' | 'suspended' | 'delisted';
+
+/**
+ * 行情阶段：停牌/退市状态字母优先，其次按时段判断（午休归为午休，非交易日归为已收盘）。
+ * 只在这里判定一次，webview 只负责按阶段取文案。
+ */
+export function quotePhase(state: string | undefined, now: Date = new Date()): QuotePhase {
+  if (state === 'D') {
+    return 'delisted';
+  }
+  if (state === 'S') {
+    return 'suspended';
+  }
+  if (isTradingTime(now)) {
+    return 'open';
+  }
+  if (isSessionOver(now)) {
+    return 'closed';
+  }
+  return isPreOpen(now) ? 'pre' : 'break';
+}
+
 /**
  * 结合时钟的缺口判定：盘前点数不足视为正常（ok），不误报「分时数据缺失」/「无成交」。
  * 停牌/退市由行情状态驱动，盘前照常显示。

@@ -13,6 +13,7 @@ import {
   isPreOpen,
   resolveMinuteGap,
   isMinuteFinal,
+  quotePhase,
   GAP_TEXT,
   KLINE_FETCH_COUNT,
 } from './dataSource';
@@ -340,6 +341,7 @@ export class MinuteDetailPanel {
       high: q?.high,
       low: q?.low,
       trend: q?.trend ?? 'flat',
+      phase: quotePhase(q?.state),
       turnoverRate: q?.turnoverRate,
       pe: q?.pe,
       pb: q?.pb,

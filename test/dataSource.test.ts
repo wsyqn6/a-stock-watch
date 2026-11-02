@@ -17,6 +17,7 @@ import {
   sessionMinute,
   isTradingTime,
   isSessionOver,
+  quotePhase,
   beijingDateStr,
   noteMarketDate,
   SparkData,
@@ -764,6 +765,25 @@ describe('isTradingTime', () => {
     const sun = new Date(Date.UTC(2026, 7, 2, 2, 0)); // beijing sun 10:00
     expect(isTradingTime(sat)).toBe(false);
     expect(isTradingTime(sun)).toBe(false);
+  });
+});
+
+describe('quotePhase', () => {
+  const bj = (h: number, m: number) => new Date(Date.UTC(2026, 7, 5, h - 8, m));
+
+  it('maps the trading clock to a phase', () => {
+    expect(quotePhase(undefined, bj(10, 0))).toBe('open');
+    expect(quotePhase(undefined, bj(9, 0))).toBe('pre');
+    expect(quotePhase(undefined, bj(11, 45))).toBe('break');
+    expect(quotePhase(undefined, bj(15, 30))).toBe('closed');
+    expect(quotePhase(undefined, new Date(Date.UTC(2026, 7, 8, 2, 0)))).toBe('closed'); // 周六
+  });
+
+  it('lets the quote state win over the clock', () => {
+    expect(quotePhase('S', bj(10, 0))).toBe('suspended');
+    expect(quotePhase('D', bj(10, 0))).toBe('delisted');
+    expect(quotePhase('S', new Date(Date.UTC(2026, 7, 8, 2, 0)))).toBe('suspended');
+    expect(quotePhase('', bj(10, 0))).toBe('open');
   });
 });
 
