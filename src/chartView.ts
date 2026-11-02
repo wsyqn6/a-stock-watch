@@ -61,6 +61,8 @@ export interface MinuteChartGeometry {
   padL: number;
   plotW: number;
   volBottom: number;
+  /** 底部时间轴带的高度：webview 用它把日期文字垂直居中 */
+  labelH: number;
   priceLine: string;
   avgLine: string | null;
   baseY: number;
@@ -89,7 +91,8 @@ export function layoutMinuteView(
   const padL = 6;
   const axisR = 46;
   const gap = 6;
-  const labelH = 14;
+  // 时间轴带留 22px：K 线图要在左下角塞缩放控件，分时同步这条高度，切 tab 时绘图区不跳
+  const labelH = 22;
   const sessionTotal = 240;
   const plotW = Math.max(40, width - padL - axisR);
   const plotH = Math.max(80, height - labelH);
@@ -187,6 +190,7 @@ export function layoutMinuteView(
     padL,
     plotW,
     volBottom,
+    labelH,
     priceLine: pricePts.join(' '),
     avgLine: avgUsable && avgPts.length > 0 ? avgPts.join(' ') : null,
     baseY: y(prevClose),
@@ -225,6 +229,8 @@ export interface KlineGeometry {
   padL: number;
   plotW: number;
   volBottom: number;
+  /** 底部时间轴带的高度：webview 用它把日期文字垂直居中 */
+  labelH: number;
   /** start 允许小数（缩放锚定需要亚根精度），count 恒为整数 */
   view: { start: number; count: number };
   /** 单根 K 线占用的横向槽宽（含间隙），拖动平移与缩放锚定按它换算像素 */
@@ -251,6 +257,7 @@ export interface KlineGeometry {
 /**
  * K 线几何：view 指定可见窗口（右端对齐最新），y 轴取窗口内的最高/最低，缩放即改窗口。
  * 蜡烛宽度随窗口根数变化，上限 60 防止极少数数据显示时被拉成巨柱。
+ * tickInset：绘图区左端要留给缩放控件的像素宽度，落在这段里的日期标签直接不放，避免压在按钮下。
  */
 export function layoutKlineView(
   series: KlineSeries,
@@ -258,6 +265,7 @@ export function layoutKlineView(
   width: number,
   height: number,
   digits: number,
+  tickInset = 0,
 ): KlineGeometry | null {
   const points = series.points;
   const total = points.length;
@@ -276,7 +284,8 @@ export function layoutKlineView(
   const padL = 6;
   const axisR = 46;
   const gap = 6;
-  const labelH = 14;
+  // 与分时共用同一条时间轴高度：缩放控件落在带内，绘图区不被压
+  const labelH = 22;
   const candleWMax = 60;
   const minTickPx = 60;
   const plotW = Math.max(40, width - padL - axisR);
@@ -362,7 +371,12 @@ export function layoutKlineView(
   const xTicks: { x: number; label: string }[] = [];
   // 只给完整可见的 K 线打标签：最右那根可能只露半个槽，标签会压到价格刻度上
   for (let i = Math.min(slots, count) - 1; i >= 0; i -= labelStep) {
-    xTicks.unshift({ x: cx(i), label: points[base + i].date.slice(5) });
+    const x = cx(i);
+    // 左端留给缩放控件的那段不放标签，否则悬停时按钮正好压在日期上
+    if (x < padL + tickInset) {
+      continue;
+    }
+    xTicks.unshift({ x, label: points[base + i].date.slice(5) });
   }
 
   return {
@@ -373,6 +387,7 @@ export function layoutKlineView(
     padL,
     plotW,
     volBottom,
+    labelH,
     view: { start, count },
     cw,
     candles,

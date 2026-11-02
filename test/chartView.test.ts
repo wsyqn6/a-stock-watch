@@ -109,7 +109,7 @@ describe('layoutKlineView', () => {
     expect(g.width).toBe(800);
     expect(g.height).toBe(400);
     expect(g.plotW).toBe(800 - 6 - 46);
-    expect(g.volBottom).toBe(400 - 14);
+    expect(g.volBottom).toBe(400 - 22);
     expect(g.mainH).toBeGreaterThan(g.volH);
   });
 
@@ -158,6 +158,19 @@ describe('layoutKlineView', () => {
   it('labels the newest candle with a trimmed date', () => {
     const g = layoutKlineView(series, { start: 0, count: 20 }, 640, 276, 2)!;
     expect(g.xTicks[g.xTicks.length - 1].label).toBe(series.points[19].date.slice(5));
+  });
+
+  it('keeps date labels clear of the zoom controls at the axis left end', () => {
+    const inset = 74;
+    const g = layoutKlineView(series, { start: 0, count: 20 }, 640, 276, 2, inset)!;
+    expect(g.xTicks.length).toBeGreaterThan(0);
+    for (const t of g.xTicks) {
+      expect(t.x).toBeGreaterThanOrEqual(g.padL + inset);
+    }
+    // 不给控件留位时左端仍有标签，说明过滤确实按入参生效
+    const full = layoutKlineView(series, { start: 0, count: 20 }, 640, 276, 2)!;
+    expect(full.xTicks[0].x).toBeLessThan(g.padL + inset);
+    expect(full.xTicks.length).toBeGreaterThan(g.xTicks.length);
   });
 
   it('returns null for empty input instead of NaN layout', () => {

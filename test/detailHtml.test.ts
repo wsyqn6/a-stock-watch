@@ -54,9 +54,9 @@ describe('renderDetailHtml', () => {
     expect(html).toContain('data-kz="in"');
     expect(html).toContain('data-kz="out"');
     expect(html).toContain('data-kz="reset"');
-    // 未缩放时复位按钮置灰，同时给一次操作提示
+    // 未缩放时复位按钮置灰；不再弹文字提示，避免占住时间轴压住日期
     expect(code).toContain("(zoomed?'':' disabled')");
-    expect(code).toContain('class="khint"');
+    expect(code).not.toContain('khint');
     // 按钮与滚轮走同一条缩放路径，锚点都交给内联的纯函数
     expect(code).toContain('function zoomKlineView');
     expect(code).toContain('zoomKlineView(v,total,next,px,g.plotW)');

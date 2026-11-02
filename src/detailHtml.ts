@@ -113,15 +113,15 @@ body.boss .rocket,body.boss .rocket.down{animation:none}
 .chart circle.end.flat{stroke:var(--vscode-descriptionForeground)}
 .chart.pannable{cursor:grab}
 .chart-wrap.dragging .chart{cursor:grabbing}
-.kctrl{position:absolute;right:8px;bottom:16px;z-index:4;display:flex;gap:2px;align-items:center}
-.kbtn{width:20px;height:18px;display:flex;align-items:center;justify-content:center;padding:0;font-size:12px;line-height:1;font-family:inherit;color:var(--vscode-descriptionForeground);background:var(--vscode-editorWidget-background);border:1px solid var(--vscode-editorWidget-border);border-radius:3px;cursor:pointer;opacity:.7}
-.kbtn:hover{opacity:1;color:var(--vscode-foreground);background:var(--vscode-list-hoverBackground)}
-.kbtn.reset{width:auto;padding:0 6px;font-size:11px}
-.kbtn[disabled]{opacity:.35;cursor:default;background:transparent}
+/* 缩放控件钉在时间轴带内（左下），不压成交量；静息低透明度，悬停提亮（TradingView 式） */
+.kctrl{position:absolute;left:6px;bottom:2px;z-index:4;display:flex;gap:2px;align-items:center;opacity:.45;transition:opacity .12s ease}
+.chart-wrap:hover .kctrl,.kctrl:focus-within{opacity:1}
+.kbtn{width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0;font-size:12px;line-height:1;font-family:inherit;color:var(--vscode-descriptionForeground);background:transparent;border:none;border-radius:3px;cursor:pointer}
+.kbtn:hover{color:var(--vscode-foreground);background:var(--vscode-list-hoverBackground)}
+.kbtn.reset{width:28px;padding:0;font-size:10px}
+.kbtn[disabled]{opacity:.45;cursor:default;background:transparent;color:var(--vscode-descriptionForeground)}
 .kbtn[disabled]:hover{color:var(--vscode-descriptionForeground);background:transparent}
-.khint{position:absolute;left:8px;bottom:16px;z-index:4;max-width:calc(100% - 120px);font-size:11px;line-height:17px;padding:0 6px;border-radius:3px;color:var(--vscode-descriptionForeground);background:var(--vscode-editorWidget-background);border:1px solid var(--vscode-editorWidget-border);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:khintfade 6s ease forwards}
-@keyframes khintfade{0%{opacity:0}8%{opacity:.95}75%{opacity:.95}100%{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.khint{animation:none;opacity:.9}}
+@media (prefers-reduced-motion:reduce){.kctrl{transition:none}}
 .tip{position:absolute;display:none;min-width:130px;background:var(--vscode-menu-background);color:var(--vscode-menu-foreground);border:1px solid var(--vscode-menu-border);border-radius:4px;box-shadow:var(--vscode-widget-shadow);padding:6px 8px;font-size:11px;pointer-events:none;line-height:1.5;z-index:10}
 .tip .row{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
 .tip .row b{font-variant-numeric:tabular-nums;font-weight:600}
@@ -175,6 +175,8 @@ ${INLINE_VIEW}
   const KLINE_MIN_POINTS=10;
   /** 每格滚轮/每次点按钮的缩放比例 */
   const KLINE_ZOOM_STEP=1.25;
+  /** 时间轴带左下缩放控件占的宽度（与 .kctrl/.kbtn 尺寸对应），日期标签让开这段 */
+  const KLINE_CTRL_INSET=74;
   let last=null;
   let sym=null;
   let lastTab=null;
@@ -189,8 +191,6 @@ ${INLINE_VIEW}
     if(drawRaf)return;
     drawRaf=requestAnimationFrame(()=>{ drawRaf=0; if(last)drawChart(last); });
   }
-  // 操作提示只露一次：滚轮/拖动/按钮任一交互后不再出现
-  let hintSeen=false;
   let state={tab:'分时',klines:{},klinesTs:{},klinesPending:{},kviews:{},maHide:{},news:null,newsError:null};
   const KLINE_TTL_MS=60000;
   function requestKline(p){
@@ -430,15 +430,11 @@ ${INLINE_VIEW}
     const K=state.klines[p];
     if(!K){ wrap.innerHTML='<div class="msg">加载K线…</div>'; return; }
     if(K.error){ wrap.innerHTML='<div class="msg">'+esc(K.error)+'</div>'; return; }
-    const g=layoutKlineView(K,viewFor(p,K),w,h,pd);
+    const g=layoutKlineView(K,viewFor(p,K),w,h,pd,KLINE_CTRL_INSET);
     if(!g){ wrap.innerHTML='<div class="msg">暂无K线数据</div>'; return; }
     wrap.innerHTML=klineSVG(g,p);
     cur={kind:'kline',g:g};
     bindKline(g);
-    // 提示淡出后就不再重建，否则每次数据刷新都会重新出现
-    if(document.getElementById('khint')){
-      setTimeout(()=>hideHint(),7000);
-    }
   }
   // 默认可见根数跟着绘图区宽度走：每根约 6px，窄侧栏不至于挤成一团，宽面板也不空
   function defaultViewCount(total){
@@ -467,12 +463,6 @@ ${INLINE_VIEW}
     lastChartKey=null;
     drawChart(last);
   }
-  /** 提示只露一次，之后不再出现 */
-  function hideHint(){
-    hintSeen=true;
-    const el=document.getElementById('khint');
-    if(el)el.remove();
-  }
   /**
    * 缩放：factor<1 放大、>1 缩小；anchorPx 是相对绘图区左边界的像素，
    * 交给 zoomKlineView 钉住光标下的那根 K 线。几何全在 webview 算，不惊动 host。
@@ -491,7 +481,6 @@ ${INLINE_VIEW}
     const px=Math.max(left,Math.min(g.plotW,anchorPx));
     state.kviews[c.p]=zoomKlineView(v,total,next,px,g.plotW);
     lastChartKey=null;
-    hideHint();
     // 合并到下一帧：触控板一次手势会连发几十个 wheel，逐个重绘纯属浪费
     scheduleDraw();
     return true;
@@ -545,7 +534,6 @@ ${INLINE_VIEW}
       wrap.classList.add('dragging');
       try{wrap.setPointerCapture(ev.pointerId);}catch(err){}
       hideCross();
-      hideHint();
     });
     wrap.addEventListener('pointermove',ev=>{
       if(!drag||ev.pointerId!==drag.id)return;
@@ -598,7 +586,7 @@ ${INLINE_VIEW}
     const gridH=g.yTicks.map(t=>'<line class="grid" x1="0" y1="'+t.y+'" x2="'+plotR+'" y2="'+t.y+'"></line>').join('');
     const gridV=g.xTicks.map(t=>'<line class="grid" x1="'+t.x+'" y1="0" x2="'+t.x+'" y2="'+g.volBottom+'"></line>').join('');
     const yLab=g.yTicks.map(t=>'<text x="'+(plotR+4)+'" y="'+(t.y+3)+'" dominant-baseline="hanging">'+t.label+'</text>').join('');
-    const xLab=g.xTicks.map(t=>'<text x="'+t.x+'" y="'+(g.volBottom+11)+'" text-anchor="middle">'+t.label+'</text>').join('');
+    const xLab=g.xTicks.map(t=>'<text x="'+t.x+'" y="'+(g.volBottom+Math.round(g.labelH/2)+3)+'" text-anchor="middle">'+t.label+'</text>').join('');
     const bars=g.bars.map(b=>'<rect class="v '+b.cls+'" x="'+b.x.toFixed(1)+'" y="'+b.y.toFixed(1)+'" width="'+b.w.toFixed(2)+'" height="'+b.h.toFixed(1)+'"></rect>').join('');
     const pxCls=cls(g.lastPrice,m.prevClose);
     const avgEl=g.avgLine?('<polyline class="avg" points="'+g.avgLine+'"></polyline>'):'';
@@ -674,7 +662,7 @@ ${INLINE_VIEW}
     const plotR=g.padL+g.plotW;
     const gridH=g.yTicks.map(t=>'<line class="grid" x1="0" y1="'+t.y+'" x2="'+plotR+'" y2="'+t.y+'"></line>').join('');
     const yLab=g.yTicks.map(t=>'<text x="'+(plotR+4)+'" y="'+(t.y+3)+'" dominant-baseline="hanging">'+t.label+'</text>').join('');
-    const xLab=g.xTicks.map(t=>'<text x="'+t.x+'" y="'+(g.volBottom+11)+'" text-anchor="middle">'+t.label+'</text>').join('');
+    const xLab=g.xTicks.map(t=>'<text x="'+t.x+'" y="'+(g.volBottom+Math.round(g.labelH/2)+3)+'" text-anchor="middle">'+t.label+'</text>').join('');
     const candles=g.candles.map(c=>{
       const wick='<line x1="'+(c.x+c.w/2)+'" y1="'+c.wickY1+'" x2="'+(c.x+c.w/2)+'" y2="'+c.wickY2+'" class="'+c.cls+'"></line>';
       return '<g class="candle">'+wick+'<rect x="'+c.x+'" y="'+c.bodyY+'" width="'+c.w+'" height="'+Math.max(c.bodyH,1)+'" class="'+c.cls+'" rx="0"></rect></g>';
@@ -706,7 +694,6 @@ ${INLINE_VIEW}
       '<button class="kbtn" data-kz="in" title="放大（滚轮向上）">+</button>'+
       '<button class="kbtn reset" data-kz="reset" title="复位（双击图表）"'+(zoomed?'':' disabled')+'>复位</button>'+
       '</div>';
-    const hint=hintSeen?'':'<div class="khint" id="khint">滚轮缩放 · 拖动平移 · 双击复位</div>';
     return legend+'<div class="tip" id="tip"></div>'+
       '<svg class="chart'+(g.view.count<total?' pannable':'')+'" id="chart" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
       clip+gridH+yLab+
@@ -720,7 +707,7 @@ ${INLINE_VIEW}
       '</g>'+
       '<g class="cross" id="cross" style="display:none"><line id="cx" y1="0" y2="'+g.volBottom+'"></line><line id="cy" x1="0" x2="'+plotR+'"></line><circle id="kp" r="3"></circle></g>'+
       xLab+
-      '</svg>'+ctrl+hint;
+      '</svg>'+ctrl;
   }
   function bindKline(g){
     const wrap=document.getElementById('cwrap');
