@@ -183,7 +183,7 @@ ${INLINE_VIEW}
   const KLINE_CTRL_INSET=74;
   let last=null;
   let sym=null;
-  let lastTab=null;
+  let lastShellKey=null;
   let lastChartKey=null;
   let cur=null;
   let lastW=0,lastH=0;
@@ -221,7 +221,7 @@ ${INLINE_VIEW}
       if(m.digits)pd=m.digits;
       else if(m.code) pd=(/^[51]/.test(m.code)&&m.price!=null&&m.price<=10)?3:2;
       if(m.symbol!==sym){
-        sym=m.symbol; lastTab=null; lastChartKey=null;
+        sym=m.symbol; lastShellKey=null; lastChartKey=null;
         state={tab:'分时',klines:{},klinesTs:{},klinesPending:{},kviews:{},maHide:{},news:null,newsError:null};
       }
       if(m.klineSeries){
@@ -362,7 +362,7 @@ ${INLINE_VIEW}
   function render(m){
     try {
       document.body.classList.toggle('boss',!!m.boss);
-      if(m.error){ app.innerHTML='<div class="msg">'+m.error+'</div>'; lastTab=null; lastChartKey=null; return; }
+      if(m.error){ app.innerHTML='<div class="msg">'+m.error+'</div>'; lastShellKey=null; lastChartKey=null; return; }
       const price=m.price==null?0:m.price;
       const prevClose=m.prevClose==null?0:m.prevClose;
       const change=m.change==null?0:m.change;
@@ -370,21 +370,23 @@ ${INLINE_VIEW}
       const pxCls=cls(price,prevClose);
       // 以内容指纹（而非对象引用，postMessage 每次都是新对象）判断图是否需重绘：
       // 分时取 host 下发的 layoutFp，K 线取数据到达时间戳 + 当前视窗；资讯开关一并入 key。
-      const newsKey=m.showNews===false?'n0|':'n1|';
+      const newsKey=m.showNews===false?'n0':'n1';
       const p=periodFor(state.tab);
       const kview=p&&state.kviews[p]?state.kviews[p].start+','+state.kviews[p].count:'';
-      const chartKey=newsKey+(state.tab==='分时'
+      const shellKey=(m.symbol||'')+'|'+newsKey;
+      const chartKey=shellKey+'|'+state.tab+'|'+(state.tab==='分时'
         ?'m|'+(m.layoutFp||'')+'|'+(m.chartError||'')
         :'k|'+(state.klinesTs[p]||0)+'|'+kview);
-      const sameTab=state.tab===lastTab;
-      const sameChart=chartKey===lastChartKey;
-      lastTab=state.tab;
-      lastChartKey=chartKey;
-      // 图表区单独填充：容器还空着（webview 刚可见、面板曾隐藏）时不能走轻量更新
       const wrap=document.getElementById('cwrap');
+      // 外壳（标的、资讯开关）变化才重建整页；切 tab、换数据只重绘图表区，避免整页闪一下
+      const needShell=shellKey!==lastShellKey||!wrap||!document.getElementById('head');
       const chartPending=!wrap||!wrap.firstChild;
-      if(sameTab&&sameChart&&!chartPending&&document.getElementById('head')){
+      const needChart=chartPending||chartKey!==lastChartKey;
+      lastShellKey=shellKey;
+      lastChartKey=chartKey;
+      if(!needShell){
         updateText(m);
+        if(needChart)drawChart(m);
         return;
       }
       const head='<div class="head" id="head">'+headInner(m,pxCls,price,change,changePct)+'</div>';
@@ -405,6 +407,8 @@ ${INLINE_VIEW}
     app.querySelectorAll('.tabs button').forEach(btn=>{
       btn.addEventListener('click',()=>{
         state.tab=btn.dataset.tab;
+        // 外壳不重建，tab 高亮在这里同步
+        app.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b===btn));
         lastChartKey=null;
         if(state.tab!=='分时'){
           const p=periodFor(state.tab);

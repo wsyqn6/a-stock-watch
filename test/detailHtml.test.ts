@@ -71,6 +71,17 @@ describe('renderDetailHtml', () => {
     }
   });
 
+  it('切 tab 只重绘图表区，不重建整页外壳', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    // 外壳指纹只含标的与资讯开关，tab 指纹只进图表 key
+    expect(code).toContain('const shellKey=(m.symbol');
+    expect(code).toContain('const needShell=');
+    // 高亮在点击时同步，因为外壳不再重建
+    expect(code).toContain("classList.toggle('on',b===btn)");
+    expect(code).not.toContain('sameTab');
+  });
+
   it('挂载拖动平移交互', () => {
     const html = renderDetailHtml();
     const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
