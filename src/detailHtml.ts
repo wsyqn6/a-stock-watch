@@ -41,9 +41,10 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .down{color:var(--down)}
 .flat{color:var(--vscode-descriptionForeground)}
 .head{display:flex;align-items:baseline;gap:10px;padding:12px 12px 6px}
-.head .nm{font-size:15px;font-weight:600;letter-spacing:.2px}
-.head .cd{font-size:11px;color:var(--vscode-descriptionForeground);padding-left:2px}
-.head .px{font-size:26px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-left:auto}
+/* 名称吃掉剩余宽度并省略，价格与涨跌固定不被挤压（窄侧栏常见长 ETF 名称） */
+.head .nm{font-size:15px;font-weight:600;letter-spacing:.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head .cd{font-size:11px;color:var(--vscode-descriptionForeground);padding-left:2px;flex:none}
+.head .px{font-size:26px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-left:auto;flex:none;white-space:nowrap}
 .head .px .sig{margin-right:4px;vertical-align:2px}
 .sig{width:16px;height:16px;display:inline-block}
 .rocket{animation:rocket-bob .9s ease-in-out infinite alternate}
@@ -51,7 +52,7 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 @keyframes rocket-bob{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}
 @keyframes rocket-bob-down{from{transform:rotate(180deg) translateY(-1.5px)}to{transform:rotate(180deg) translateY(1.5px)}}
 body.boss .rocket,body.boss .rocket.down{animation:none}
-.head .chg{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;line-height:1.3;min-width:56px}
+.head .chg{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;line-height:1.3;min-width:56px;flex:none;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3px 8px;padding:0 12px;font-size:11px;color:var(--vscode-descriptionForeground)}
 .stats + .stats{margin-top:2px}
 .stats span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -280,7 +281,7 @@ ${INLINE_VIEW}
   const headInner=function(m,pxCls,price,change,changePct){
     return '<span class="nm">'+esc(m.name)+'</span><span class="cd">'+esc(m.code)+'</span>'+
       '<span class="px '+pxCls+'">'+sig(m)+' '+pf(price)+'</span>'+
-      '<span class="chg '+pxCls+'">'+sign(change)+pf(change)+'&nbsp; '+sign(changePct)+changePct.toFixed(2)+'%</span>';
+      '<span class="chg '+pxCls+'">'+sign(change)+pf(change)+'&nbsp;'+sign(changePct)+changePct.toFixed(2)+'%</span>';
   };
   const row1Inner=function(m,prevClose){
     return '<span>今开 <b>'+(m.open!=null?pf(m.open):'—')+'</b></span>'+
