@@ -71,6 +71,17 @@ describe('renderDetailHtml', () => {
     }
   });
 
+  it('十字光标在价格轴与时间轴浮出读数气泡', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    expect(html).toContain('id="pmark"');
+    expect(html).toContain('id="tmark"');
+    expect(code).toContain('function placeMarks');
+    // K 线与分时共用同一组气泡，只在各自 show 里喂坐标
+    expect(code).toContain("placeMarks(g,closeY,pf(c.close),cxPos,c.date.slice(5))");
+    expect(code).toContain('placeMarks(g,p.y,pf(p.price),p.x,hm(p.time))');
+  });
+
   it('切 tab 只重绘图表区，不重建整页外壳', () => {
     const html = renderDetailHtml();
     const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];

@@ -109,6 +109,9 @@ body.boss .rocket,body.boss .rocket.down{animation:none}
 .chart .cross circle.p.down{stroke:var(--down)}
 .chart .cross circle.p.flat{stroke:var(--vscode-descriptionForeground)}
 .chart .cross circle.a{stroke:var(--avg)}
+/* 轴气泡：悬停时在价格轴与时间轴浮出当前读数，与图内提示框互补 */
+.chart .cross .bub rect{fill:var(--vscode-editorWidget-background);stroke:var(--vscode-editorWidget-border)}
+.chart .cross .bub text{fill:var(--vscode-foreground);font-size:9px}
 .chart circle.end{fill:var(--vscode-editor-background);stroke-width:1.6;vector-effect:non-scaling-stroke}
 .chart circle.end.up{stroke:var(--up)}
 .chart circle.end.down{stroke:var(--down)}
@@ -590,6 +593,21 @@ ${INLINE_VIEW}
     tip.style.left=lx+'px';
     tip.style.top=ty+'px';
   }
+  /**
+   * 轴气泡：价格贴右侧刻度、时间贴底部轴，都随十字光标移动。
+   * 价格按光标所在那根 K 线/分时点的收价，超上下边界时夹住，避免气泡被 viewBox 裁掉。
+   */
+  function placeMarks(g,priceY,priceText,x,timeText){
+    const pm=document.getElementById('pmark');
+    const tm=document.getElementById('tmark');
+    if(!pm||!tm)return;
+    const py=Math.max(8,Math.min(g.mainH-1,priceY));
+    const tx=Math.max(24,Math.min(g.width-24,x));
+    pm.setAttribute('transform','translate('+(g.padL+g.plotW+2)+','+py.toFixed(1)+')');
+    tm.setAttribute('transform','translate('+tx.toFixed(1)+','+(g.volBottom+3)+')');
+    document.getElementById('ptxt').textContent=priceText;
+    document.getElementById('ttxt').textContent=timeText;
+  }
   function minuteSVG(g,m){
     const plotR=g.padL+g.plotW;
     const gridH=g.yTicks.map(t=>'<line class="grid" x1="0" y1="'+t.y+'" x2="'+plotR+'" y2="'+t.y+'"></line>').join('');
@@ -613,8 +631,13 @@ ${INLINE_VIEW}
       '<polyline class="price '+pxCls+'" points="'+g.priceLine+'"></polyline>'+
       '<circle class="end '+pxCls+'" cx="'+lastPt.x.toFixed(1)+'" cy="'+lastPt.y.toFixed(1)+'" r="3"></circle>'+
       avgEl+avgEndEl+
-      '<g class="cross" id="cross" style="display:none"><line id="cx" y1="0" y2="'+g.volBottom+'"></line><line id="cy" x1="0" x2="'+plotR+'"></line><circle id="cp" class="p" r="3.5"></circle><circle id="ca" class="a" r="3"></circle></g>'+
       xLab+
+      '<g class="cross" id="cross" style="display:none">'+
+      '<line id="cx" y1="0" y2="'+g.volBottom+'"></line><line id="cy" x1="0" x2="'+plotR+'"></line>'+
+      '<circle id="cp" class="p" r="3.5"></circle><circle id="ca" class="a" r="3"></circle>'+
+      '<g class="bub" id="pmark"><rect x="0" y="-7" width="42" height="14" rx="2"></rect><text id="ptxt" x="21" y="0" text-anchor="middle" dominant-baseline="middle"></text></g>'+
+      '<g class="bub" id="tmark"><rect x="-22" y="0" width="44" height="15" rx="2"></rect><text id="ttxt" x="0" y="8" text-anchor="middle" dominant-baseline="middle"></text></g>'+
+      '</g>'+
       '</svg>';
   }
   function bindMinute(g,m){
@@ -637,6 +660,7 @@ ${INLINE_VIEW}
       cp.className.baseVal='p '+cls(p.price,prevClose);
       ca.setAttribute('cx',p.x);
       if(p.ay!=null){ ca.setAttribute('cy',p.ay); ca.style.display=''; } else { ca.style.display='none'; }
+      placeMarks(g,p.y,pf(p.price),p.x,hm(p.time));
       const pc=cls(p.price,prevClose);
       tip.style.display='block';
       tip.innerHTML=
@@ -714,8 +738,13 @@ ${INLINE_VIEW}
       '<line class="base" x1="0" y1="'+g.mainH+'" x2="'+plotR+'" y2="'+g.mainH+'"></line>'+
       lastPriceEl+
       '</g>'+
-      '<g class="cross" id="cross" style="display:none"><line id="cx" y1="0" y2="'+g.volBottom+'"></line><line id="cy" x1="0" x2="'+plotR+'"></line><circle id="kp" r="3"></circle></g>'+
       xLab+
+      '<g class="cross" id="cross" style="display:none">'+
+      '<line id="cx" y1="0" y2="'+g.volBottom+'"></line><line id="cy" x1="0" x2="'+plotR+'"></line>'+
+      '<circle id="kp" r="3"></circle>'+
+      '<g class="bub" id="pmark"><rect x="0" y="-7" width="42" height="14" rx="2"></rect><text id="ptxt" x="21" y="0" text-anchor="middle" dominant-baseline="middle"></text></g>'+
+      '<g class="bub" id="tmark"><rect x="-22" y="0" width="44" height="15" rx="2"></rect><text id="ttxt" x="0" y="8" text-anchor="middle" dominant-baseline="middle"></text></g>'+
+      '</g>'+
       '</svg>'+ctrl;
   }
   function bindKline(g){
@@ -735,6 +764,7 @@ ${INLINE_VIEW}
       cx.setAttribute('x1',cxPos); cx.setAttribute('x2',cxPos);
       cy.setAttribute('y1',closeY); cy.setAttribute('y2',closeY);
       if(kp){ kp.setAttribute('cx',cxPos); kp.setAttribute('cy',closeY); kp.className.baseVal='p '+c.cls; }
+      placeMarks(g,closeY,pf(c.close),cxPos,c.date.slice(5));
       const suf=maSuffix(periodFor(state.tab));
       const fmtMa=function(v){return v==null?'—':pf(v);};
       tip.style.display='block';
