@@ -159,144 +159,172 @@
         "key": "ctrl+alt+l"
       }
     ],
-    "configuration": {
-      "title": "A股速览",
-      "properties": {
-        "aStockWatch.refreshIntervalSec": {
-          "type": "number",
-          "default": 3,
-          "minimum": 3,
-          "maximum": 120,
-          "description": "行情刷新间隔（秒）"
-        },
-        "aStockWatch.watchlist": {
-          "type": "array",
-          "items": {
-            "type": "string"
+    "configuration": [
+      {
+        "title": "A股速览",
+        "properties": {
+          "aStockWatch.refreshIntervalSec": {
+            "type": "number",
+            "default": 3,
+            "minimum": 3,
+            "maximum": 120,
+            "description": "行情刷新间隔（秒）"
           },
-          "default": [],
-          "scope": "window",
-          "description": "自选股列表，数组顺序即显示顺序（可在设置中直接编辑）"
-        },
-        "aStockWatch.pinned": {
-          "type": "array",
-          "items": {
-            "type": "string"
+          "aStockWatch.watchlist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "window",
+            "description": "自选股列表，数组顺序即显示顺序（可在设置中直接编辑）"
           },
-          "default": [],
-          "scope": "window",
-          "description": "置顶自选股，始终显示在列表最前（须为自选股成员，可在设置中直接编辑）"
-        },
-        "aStockWatch.statusBar": {
-          "type": "array",
-          "items": {
-            "type": "string"
+          "aStockWatch.pinned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "window",
+            "description": "置顶自选股，始终显示在列表最前（须为自选股成员，可在设置中直接编辑）"
           },
-          "default": [],
-          "scope": "window",
-          "description": "状态栏显示的股票代码（须为自选股成员，最多3只，数组顺序即状态栏顺序，可在设置中直接编辑）"
-        },
-        "aStockWatch.holdings": {
-          "type": "array",
-          "default": [],
-          "scope": "window",
-          "items": {
-            "type": "object",
-            "required": [
-              "symbol",
-              "shares",
-              "cost"
-            ],
-            "properties": {
-              "symbol": {
-                "type": "string",
-                "description": "股票代码，如 sz000001"
-              },
-              "shares": {
-                "type": "number",
-                "description": "持有数量（股/份/张），正整数"
-              },
-              "cost": {
-                "type": "number",
-                "description": "摊薄成本价（元），正数；手续费与分红请自行折算进成本"
+          "aStockWatch.statusBar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "scope": "window",
+            "description": "状态栏显示的股票代码（须为自选股成员，最多3只，数组顺序即状态栏顺序，可在设置中直接编辑）"
+          },
+          "aStockWatch.holdings": {
+            "type": "array",
+            "default": [],
+            "scope": "window",
+            "items": {
+              "type": "object",
+              "required": [
+                "symbol",
+                "shares",
+                "cost"
+              ],
+              "properties": {
+                "symbol": {
+                  "type": "string",
+                  "description": "股票代码，如 sz000001"
+                },
+                "shares": {
+                  "type": "number",
+                  "description": "持有数量（股/份/张），正整数"
+                },
+                "cost": {
+                  "type": "number",
+                  "description": "摊薄成本价（元），正数；手续费与分红请自行折算进成本"
+                }
               }
-            }
+            },
+            "description": "持仓列表，用于在自选行内显示当日盈亏与汇总；留空则界面与原来完全一致（可在设置中直接编辑）"
           },
-          "description": "持仓列表，用于在自选行内显示当日盈亏与汇总；留空则界面与原来完全一致（可在设置中直接编辑）"
-        },
-        "aStockWatch.showMarketBar": {
-          "type": "boolean",
-          "default": true,
-          "description": "显示大盘概览条：指数行情与迷你分时图 + 沪深涨跌家数进度条（仅侧边栏可见时请求）"
-        },
-        "aStockWatch.marketIndex": {
-          "type": "string",
-          "enum": [
-            "sh000001",
-            "sz399001",
-            "sz399006"
-          ],
-          "default": "sh000001",
-          "enumDescriptions": [
-            "上证指数",
-            "深证成指",
-            "创业板指"
-          ],
-          "description": "大盘概览条展示的指数（含迷你分时图，点击可看详情）"
-        },
-        "aStockWatch.showIpo": {
-          "type": "boolean",
-          "default": true,
-          "description": "显示打新：新股/新债申购列表（折叠于自选视图底部）。关闭后不请求打新数据"
-        },
-        "aStockWatch.showTelegraph": {
-          "type": "boolean",
-          "default": false,
-          "description": "显示财联社电报：开启后在自选视图下方显示独立电报视图（原生折叠，可见才轮询，关闭零请求）"
-        },
-        "aStockWatch.telegraphIntervalSec": {
-          "type": "number",
-          "default": 30,
-          "minimum": 15,
-          "maximum": 600,
-          "description": "电报刷新间隔（秒），电报 24 小时滚动发布，不受交易时段限制"
-        },
-        "aStockWatch.showStockNews": {
-          "type": "boolean",
-          "default": true,
-          "description": "显示相关资讯：K线大图下方展示个股新闻与公告（东方财富数据源，开启后详情面板拉取最近资讯）"
-        },
-        "aStockWatch.bigMoveAlert": {
-          "type": "boolean",
-          "default": false,
-          "description": "大幅异动通知：自选股涨跌幅越过阈值时弹右下角通知。开启后交易时段后台每 15 秒轮询一次自选股（侧边栏隐藏也生效），默认关闭零请求"
-        },
-        "aStockWatch.bigMoveAlertPct": {
-          "type": "number",
-          "default": 5,
-          "minimum": 1,
-          "maximum": 20,
-          "description": "大幅异动通知触发阈值（%），涨跌幅绝对值达到即触发"
-        },
-        "aStockWatch.bigMoveAlertCooldownMin": {
-          "type": "number",
-          "default": 30,
-          "minimum": 1,
-          "maximum": 240,
-          "description": "大幅异动通知冷却时间（分钟），冷却期内同一股票同一方向不再重复通知"
-        },
-        "aStockWatch.bossMode": {
-          "type": "boolean",
-          "default": false,
-          "description": "老板模式：开启后界面全部灰显，低调不显眼"
-        },
-        "aStockWatch.bossModeTitle": {
-          "type": "string",
-          "default": "文档",
-          "description": "老板模式下 K线/走势面板在任务栏（窗口标题）显示的中性标题，用于伪装成普通文档"
+          "aStockWatch.showMarketBar": {
+            "type": "boolean",
+            "default": true,
+            "description": "显示大盘概览条：指数行情与迷你分时图 + 沪深涨跌家数进度条（仅侧边栏可见时请求）"
+          },
+          "aStockWatch.marketIndex": {
+            "type": "string",
+            "enum": [
+              "sh000001",
+              "sz399001",
+              "sz399006"
+            ],
+            "default": "sh000001",
+            "enumDescriptions": [
+              "上证指数",
+              "深证成指",
+              "创业板指"
+            ],
+            "description": "大盘概览条展示的指数（含迷你分时图，点击可看详情）"
+          },
+          "aStockWatch.showIpo": {
+            "type": "boolean",
+            "default": true,
+            "description": "显示打新：新股/新债申购列表（折叠于自选视图底部）。关闭后不请求打新数据"
+          },
+          "aStockWatch.showTelegraph": {
+            "type": "boolean",
+            "default": false,
+            "description": "显示财联社电报：开启后在自选视图下方显示独立电报视图（原生折叠，可见才轮询，关闭零请求）"
+          },
+          "aStockWatch.telegraphIntervalSec": {
+            "type": "number",
+            "default": 30,
+            "minimum": 15,
+            "maximum": 600,
+            "description": "电报刷新间隔（秒），电报 24 小时滚动发布，不受交易时段限制"
+          },
+          "aStockWatch.showStockNews": {
+            "type": "boolean",
+            "default": true,
+            "description": "显示相关资讯：K线大图下方展示个股新闻与公告（东方财富数据源，开启后详情面板拉取最近资讯）"
+          },
+          "aStockWatch.bossMode": {
+            "type": "boolean",
+            "default": false,
+            "description": "老板模式：开启后界面全部灰显，低调不显眼"
+          },
+          "aStockWatch.bossModeTitle": {
+            "type": "string",
+            "default": "文档",
+            "description": "老板模式下 K线/走势面板在任务栏（窗口标题）显示的中性标题，用于伪装成普通文档"
+          }
+        }
+      },
+      {
+        "title": "A股速览 · 异动提醒",
+        "properties": {
+          "aStockWatch.bigMoveAlert": {
+            "type": "boolean",
+            "default": false,
+            "order": 1,
+            "description": "异动提醒总开关：开启后交易时段每 15 秒轮询自选股（侧边栏隐藏也生效），默认关闭零请求"
+          },
+          "aStockWatch.alertPrice": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "description": "大幅波动：日涨跌幅达到阈值时提醒"
+          },
+          "aStockWatch.alertVolume": {
+            "type": "boolean",
+            "default": false,
+            "order": 3,
+            "description": "成交量异动：量比达到 3 倍时提醒"
+          },
+          "aStockWatch.alertDoubleTop": {
+            "type": "boolean",
+            "default": false,
+            "order": 4,
+            "description": "对子顶：当日最高价出现重复或对称数字时提醒"
+          },
+          "aStockWatch.bigMoveAlertPct": {
+            "type": "number",
+            "default": 5,
+            "minimum": 1,
+            "maximum": 20,
+            "order": 5,
+            "description": "大幅波动阈值（%），仅对大幅波动规则生效"
+          },
+          "aStockWatch.bigMoveAlertCooldownMin": {
+            "type": "number",
+            "default": 30,
+            "minimum": 1,
+            "maximum": 240,
+            "order": 6,
+            "description": "大幅波动冷却时间（分钟），冷却期内同一股票同一方向不再重复通知"
+          }
         }
       }
-    }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",

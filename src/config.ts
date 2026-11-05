@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { AlarmRule, selectAlarmRules } from './moveAlarmCore';
 
 const SECTION = 'aStockWatch';
 
@@ -27,6 +28,14 @@ export const config = {
   },
   bigMoveAlert(): boolean {
     return vscode.workspace.getConfiguration(SECTION).get<boolean>('bigMoveAlert', false);
+  },
+  alarmRules(): AlarmRule[] {
+    const c = vscode.workspace.getConfiguration(SECTION);
+    return selectAlarmRules({
+      bigMove: c.get<boolean>('alertPrice', true),
+      volume: c.get<boolean>('alertVolume', false),
+      doubleTop: c.get<boolean>('alertDoubleTop', false),
+    });
   },
   bigMoveAlertPct(): number {
     return vscode.workspace.getConfiguration(SECTION).get<number>('bigMoveAlertPct', 5);
