@@ -538,6 +538,8 @@ const AFTERNOON_END = 900; // 15:00
 export const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 
 let closedDay = '';
+/** 盘前不能凭行情日期推断休市，开盘后过了这段宽限才可信。 */
+const CLOSED_INFER_MIN = 9 * 60 + 35;
 
 export function beijingDateStr(now: Date = new Date()): string {
   return new Date(now.getTime() + BEIJING_OFFSET_MS)
@@ -556,7 +558,18 @@ export function beijingTimeStr(now: Date = new Date()): string {
 
 export function noteMarketDate(dates: string[], now: Date = new Date()): void {
   const today = beijingDateStr(now);
-  closedDay = dates.some((d) => d === today) || dates.length === 0 ? '' : today;
+  if (dates.length === 0 || dates.some((d) => d === today)) {
+    closedDay = '';
+    return;
+  }
+  // 盘前接口仍返回上一交易日的日期，据此判休市会让当天轮询整天停摆。
+  // 等开盘后（09:35）数据源已切到当天，此时没有当天日期才可信。
+  const bj = new Date(now.getTime() + BEIJING_OFFSET_MS);
+  const mins = bj.getUTCHours() * 60 + bj.getUTCMinutes();
+  if (mins < CLOSED_INFER_MIN) {
+    return;
+  }
+  closedDay = today;
 }
 
 export function sessionMinute(time: string): number {
@@ -612,6 +625,45 @@ export function isPreOpen(now: Date = new Date()): boolean {
   }
   const bj = new Date(now.getTime() + BEIJING_OFFSET_MS);
   return bj.getUTCHours() * 60 + bj.getUTCMinutes() <= MORNING_OPEN;
+}
+
+/**
+ * 侧栏顶部显示的会话状态；正常交易时段返回空串，避免多一个常驻角标。
+ * 只表达「现在能不能期待行情更新」，周末与节假日都归为休市。
+ */
+export function marketSessionLabel(now: Date = new Date()): string {
+  if (!isTradingDay(now)) {
+    return '休市';
+  }
+  const bj = new Date(now.getTime() + BEIJING_OFFSET_MS);
+  const mins = bj.getUTCHours() * 60 + bj.getUTCMinutes();
+  if (mins < MORNING_AUCTION) {
+    return '未开盘';
+  }
+  if (mins < MORNING_OPEN) {
+    return '集合竞价';
+  }
+  if (mins < MORNING_END) {
+    return '';
+  }
+  if (mins < AFTERNOON_START) {
+    return '午休';
+  }
+  if (mins < AFTERNOON_END) {
+    return '';
+  }
+  return '已收盘';
+}
+
+/** 状态字母转侧栏角标：停牌 / 退市；正常返回空串。 */
+export function stateBadge(state: string | undefined): string {
+  if (state === 'S') {
+    return '停';
+  }
+  if (state === 'D') {
+    return '退';
+  }
+  return '';
 }
 
 /** 详情页状态角标用的行情阶段。 */

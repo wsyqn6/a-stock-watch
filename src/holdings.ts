@@ -132,7 +132,7 @@ function amountText(v: number): string {
 export function buildHoldingView(h: Holding, q: StockQuote): HoldingView {
   const stat = computeHolding(h, q);
   const code = q.symbol.slice(2);
-  const costText = fmtPrice(h.cost, code, q.price);
+  const costText = fmtPrice(h.cost, code);
   if (!stat) {
     return {
       main: '—',
@@ -141,7 +141,7 @@ export function buildHoldingView(h: Holding, q: StockQuote): HoldingView {
       title: `${h.shares} 股 · 成本 ${costText} · 市值 —`,
     };
   }
-  const priceText = fmtPrice(q.price, code, q.price);
+  const priceText = fmtPrice(q.price, code);
   const sub = stat.dayPct === null ? priceText : `${priceText} · ${formatPct(stat.dayPct)}`;
   return {
     main: stat.dayPnl === null ? '—' : formatPnl(stat.dayPnl),

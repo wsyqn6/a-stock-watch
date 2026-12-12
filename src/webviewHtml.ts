@@ -23,6 +23,8 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .codeline{display:flex;align-items:center;gap:4px;min-width:0}
 .code{font-size:10px;color:var(--vscode-descriptionForeground);opacity:.8}
 .board{flex:0 0 auto;font-size:9px;line-height:1.6;color:var(--vscode-descriptionForeground);white-space:nowrap}
+.flag{flex:0 0 auto;font-size:9px;line-height:1.4;padding:0 2px;border-radius:2px;color:var(--vscode-editorWarning-foreground);border:1px solid currentColor;opacity:.85;white-space:nowrap}
+.lhead .phase{font-weight:400;letter-spacing:0;text-transform:none;opacity:.8;white-space:nowrap}
 .price{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.15}
 .pct{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
 .spark{flex:1;min-width:0;height:30px;display:block;margin:0 8px;transition:opacity .12s ease}
@@ -162,6 +164,7 @@ export function renderSidebarHtml(): string {
   let editing=false;
   let cur=[];
   let curSum=null;
+  let curPhase='';
   let lastMkSig='';
   function idxHtml(it){
     return '<div class="midx" data-ix="'+it.sym+'" title="查看 '+it.short+' 走势">'+
@@ -282,15 +285,16 @@ export function renderSidebarHtml(): string {
   window.addEventListener('message',e=>{
     const m=e.data;
     if(!m)return;
-    if(m.type==='editMode'){ editing=!!m.value; document.body.classList.toggle('editing',editing); if(cur.length)render(cur,undefined,curSum); return; }
+    if(m.type==='editMode'){ editing=!!m.value; document.body.classList.toggle('editing',editing); if(cur.length)render(cur,undefined,curSum,curPhase); return; }
     if(m.type==='ipo'){ renderIpo(m); return; }
     if(m.type!=='quotes')return;
     document.body.classList.toggle('boss',!!m.boss);
+    curPhase=m.phase||'';
     renderMarket(m.market);
     if(m.error){resetList();app.innerHTML='<div class="msg">'+esc(m.error)+'</div>';return;}
-    if(!m.items||!m.items.length){resetList();app.innerHTML='<div class="lhead">自选股<span class="cnt">0</span></div><div class="msg">暂无自选股，点击 + 添加</div>';return;}
+    if(!m.items||!m.items.length){resetList();app.innerHTML='<div class="lhead">自选股<span class="cnt">0</span>'+(curPhase?'<span class="phase">'+esc(curPhase)+'</span>':'')+'</div><div class="msg">暂无自选股，点击 + 添加</div>';return;}
     curSum=m.sum||null;
-    render(m.items,m.warn,curSum);
+    render(m.items,m.warn,curSum,curPhase);
   });
   // 错误/空态直接覆盖了列表 DOM，签名须一并清空：否则行情恢复后同一符号集会命中增量分支，
   // 而查询不到任何行，列表一直停在错误态。
@@ -309,13 +313,14 @@ export function renderSidebarHtml(): string {
     if(el){el.outerHTML=sumHtml(sum);return;}
     bar.insertAdjacentHTML('beforeend',sumHtml(sum));
   }
-  function render(items,warn,sum){
-    const sig=editing+'|'+items.map(it=>it.sym).join(',');
+  function render(items,warn,sum,phase){
+    const sig=editing+'|'+(phase||'')+'|'+items.map(it=>it.sym+(it.flag||'')).join(',');
     if(curSig!==sig){
       curSig=sig;
       closeMenu();
       const banner=warn?'<div class="warn">'+esc(warn)+'</div>':'';
-      app.innerHTML=banner+'<div class="lhead">自选股<span class="cnt">'+items.length+'</span>'+sumHtml(sum)+'</div>'+items.map((it,i)=>{
+      const phaseHtml=phase?'<span class="phase">'+esc(phase)+'</span>':'';
+      app.innerHTML=banner+'<div class="lhead">自选股<span class="cnt">'+items.length+'</span>'+phaseHtml+sumHtml(sum)+'</div>'+items.map((it,i)=>{
         const handle=editing?'<span class="handle" title="拖动排序">⋮⋮</span>':'';
         const pin=editing?'<button class="pin'+(it.inBar?' on':'')+'" title="'+(it.inBar?'从状态栏移除':'添加到状态栏')+'">'+PIN_SVG+'</button>':'';
         const top=editing?'<button class="top'+(it.pinned?' on':'')+'" title="'+(it.pinned?'取消置顶':'置顶')+'">'+TOP_SVG+'</button>':'';
@@ -324,7 +329,7 @@ export function renderSidebarHtml(): string {
         const mainCls=pnl?pnl.cls:it.cls;
         const sub=pnl?pnl.sub:it.price;
         const tip=pnl?' title="'+esc(pnl.title)+'"':'';
-        return '<div class="row" data-i="'+i+'"'+tip+(editing?' draggable="true"':' role="button" tabindex="0"')+'>'+handle+'<div class="left"><span class="name">'+esc(it.name)+'</span><span class="codeline"><span class="code">'+esc(it.code)+'</span>'+(it.board?'<span class="board">'+esc(it.board)+'</span>':'')+'</span></div><span class="gapmsg"></span>'+spark(it)+'<div class="right"><span class="pct '+mainCls+'">'+esc(main)+'</span><span class="price">'+esc(sub)+'</span></div>'+pin+top+'<button class="del" title="删除">✕</button></div>';
+        return '<div class="row" data-i="'+i+'"'+tip+(editing?' draggable="true"':' role="button" tabindex="0"')+'>'+handle+'<div class="left"><span class="name">'+esc(it.name)+'</span><span class="codeline"><span class="code">'+esc(it.code)+'</span>'+(it.board?'<span class="board">'+esc(it.board)+'</span>':'')+(it.flag?'<span class="flag">'+esc(it.flag)+'</span>':'')+'</span></div><span class="gapmsg"></span>'+spark(it)+'<div class="right"><span class="pct '+mainCls+'">'+esc(main)+'</span><span class="price">'+esc(sub)+'</span></div>'+pin+top+'<button class="del" title="删除">✕</button></div>';
       }).join('');
       fitNames();
       bind();

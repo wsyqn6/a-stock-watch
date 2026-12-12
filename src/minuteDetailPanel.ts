@@ -355,7 +355,7 @@ export class MinuteDetailPanel {
       avgPrice: q?.avgPrice,
       outerVol: q?.outerVol,
       innerVol: q?.innerVol,
-      digits: priceDecimals(this.symbol, q?.price),
+      digits: priceDecimals(this.symbol),
       minuteSeries: this.minuteSeries,
       layoutFp: this.layoutFp,
       klineSeries: this.pushKlineCache ? Object.fromEntries(this.klineSeries) : undefined,

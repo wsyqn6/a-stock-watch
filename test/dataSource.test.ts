@@ -20,6 +20,8 @@ import {
   quotePhase,
   beijingDateStr,
   noteMarketDate,
+  marketSessionLabel,
+  stateBadge,
   SparkData,
 } from '../src/dataSource';
 import { layoutMinuteView } from '../src/chartView';
@@ -835,6 +837,51 @@ describe('noteMarketDate', () => {
   it('stays trading when no quote date is parsed', () => {
     noteMarketDate([], bj(10, 0));
     expect(isTradingTime(bj(10, 0))).toBe(true);
+  });
+
+  it('does not infer a closed day before the open', () => {
+    // 盘前拿到的行情日期仍是上一交易日，据此判休市会让当天轮询整天停摆
+    noteMarketDate(['20260805'], bj(10, 0));
+    noteMarketDate(['20260803', '20260804'], bj(8, 50));
+    expect(isTradingTime(bj(10, 0))).toBe(true);
+    noteMarketDate(['20260803'], bj(9, 20));
+    expect(isTradingTime(bj(10, 0))).toBe(true);
+  });
+
+  it('still infers a closed day after the grace window', () => {
+    noteMarketDate(['20260805'], bj(10, 0));
+    noteMarketDate(['20260803'], bj(9, 36));
+    expect(isTradingTime(bj(10, 0))).toBe(false);
+  });
+});
+
+describe('marketSessionLabel', () => {
+  // beijing 2026-08-05 is Wednesday; wall time = UTC + 8h
+  const bj = (h: number, m: number) => new Date(Date.UTC(2026, 7, 5, h - 8, m));
+
+  it('labels each phase of a trading day', () => {
+    noteMarketDate(['20260805'], bj(10, 0));
+    expect(marketSessionLabel(bj(8, 0))).toBe('未开盘');
+    expect(marketSessionLabel(bj(9, 20))).toBe('集合竞价');
+    expect(marketSessionLabel(bj(9, 30))).toBe('');
+    expect(marketSessionLabel(bj(11, 30))).toBe('午休');
+    expect(marketSessionLabel(bj(13, 0))).toBe('');
+    expect(marketSessionLabel(bj(15, 0))).toBe('已收盘');
+  });
+
+  it('labels non-trading days as closed', () => {
+    // 2026-08-08 is Saturday
+    expect(marketSessionLabel(new Date(Date.UTC(2026, 7, 8, 2, 0)))).toBe('休市');
+  });
+});
+
+describe('stateBadge', () => {
+  it('maps quote states to a single-character badge', () => {
+    expect(stateBadge('S')).toBe('停');
+    expect(stateBadge('D')).toBe('退');
+    expect(stateBadge(undefined)).toBe('');
+    expect(stateBadge('')).toBe('');
+    expect(stateBadge('X')).toBe('');
   });
 });
 

@@ -10,6 +10,8 @@ import {
   MarketIndexSymbol,
   isPreOpen,
   isTradingDay,
+  marketSessionLabel,
+  stateBadge,
 } from './dataSource';
 import { IntradayBook, IntradaySnapshot } from './intraday';
 import { Store } from './store';
@@ -54,6 +56,8 @@ export interface QuoteViewItem {
   held: boolean;
   inBar: boolean;
   pinned: boolean;
+  /** 状态角标：停牌 / 退市，正常为空 */
+  flag: string;
 }
 
 export interface IndexViewItem {
@@ -603,6 +607,7 @@ export class StockViewProvider implements vscode.WebviewViewProvider {
       boss: this.bossMode,
       market,
       sum: buildSummaryView(stats),
+      phase: marketSessionLabel(),
     });
   }
 }
@@ -622,7 +627,7 @@ function toViewItem(
     name: q.name,
     code,
     board: boardOf(code),
-    price: fmtPrice(q.price, code, q.price),
+    price: fmtPrice(q.price, code),
     changePct: `${q.changePct >= 0 ? '+' : ''}${q.changePct.toFixed(2)}%`,
     cls,
     spark,
@@ -631,6 +636,7 @@ function toViewItem(
     held: holding !== undefined,
     inBar,
     pinned,
+    flag: stateBadge(q.state),
   };
 }
 
@@ -639,7 +645,7 @@ function toIndexViewItem(q: StockQuote, spark: SparkData | null, gap: MinuteGap)
   return {
     sym: q.symbol,
     short: INDEX_SHORT_NAMES[q.symbol] ?? q.name,
-    price: fmtPrice(q.price, q.symbol, q.price),
+    price: fmtPrice(q.price, q.symbol),
     changePct: `${q.changePct >= 0 ? '+' : ''}${q.changePct.toFixed(2)}%`,
     cls,
     spark,

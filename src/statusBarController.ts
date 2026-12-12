@@ -153,8 +153,8 @@ function tooltip(q: StockQuote): string {
   const sign = q.change >= 0 ? '+' : '';
   return [
     `${q.name} ${q.symbol.slice(2)}`,
-    `现价 ${fmtPrice(q.price, q.symbol, q.price)}`,
-    `昨收 ${fmtPrice(q.prevClose, q.symbol, q.price)}`,
-    `涨跌 ${sign}${fmtPrice(q.change, q.symbol, q.price)} (${sign}${q.changePct.toFixed(2)}%)`,
+    `现价 ${fmtPrice(q.price, q.symbol)}`,
+    `昨收 ${fmtPrice(q.prevClose, q.symbol)}`,
+    `涨跌 ${sign}${fmtPrice(q.change, q.symbol)} (${sign}${q.changePct.toFixed(2)}%)`,
   ].join('\n');
 }

@@ -126,11 +126,11 @@ export class MoveAlarm implements QuoteSink, vscode.Disposable {
       }
     }
     if (this.rules.includes('doubleTop')) {
-      const decimals = priceDecimals(q.symbol, q.price);
+      const decimals = priceDecimals(q.symbol);
       const high = hitDoubleTop(q.price, q.high, q.prevClose, decimals);
       const key = `${q.symbol}|doubleTop|${high?.toFixed(decimals) ?? ''}`;
       if (high !== null && this.state.shouldNotifyOnce(key)) {
-        lines.push(`对子顶 ${fmtPrice(high, q.symbol.slice(2), q.price)}`);
+        lines.push(`对子顶 ${fmtPrice(high, q.symbol)}`);
       }
     }
     return lines;
