@@ -8,7 +8,7 @@
 
 在 VS Code 侧边栏实时查看 A 股自选股行情，支持分时迷你走势图、置顶、右键快捷操作与排序。
 
-喜欢这个扩展？给个 ⭐ [Star](https://github.com/wsyqn6/a-stock-watch) 支持一下～
+喜欢这个扩展？给个 ⭐ [Star](https://github.com/wsyqn6/a-stock-watch) 支持一下～ 也可以 ☕ [请我喝杯咖啡](#赞赏)，纯自愿。
 
 
 ![截图](media/zx1.webp)
@@ -81,6 +81,12 @@ CodeBuddy IDE / VSCodium / Cursor 等基于 Open VSX 的编辑器，扩展面板
 - **置顶**：置顶股始终显示在最前，组内仍按当前排序方式排列
 
 大盘概览条显示所配指数（默认上证）的现价、涨跌幅与迷你分时图，下方进度条按红绿灰分段展示沪深涨跌平家数；点击指数可打开其分时 / K线走势。
+
+## 赞赏
+
+纯自愿，不影响任何功能。觉得有用就扫码支持一下：
+
+<img src="media/sponsor/wechat.jpg" width="200" alt="微信赞赏码">
 
 ## 设置
 
