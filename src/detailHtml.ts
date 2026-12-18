@@ -126,7 +126,7 @@ body.boss .rocket,body.boss .rocket.down{animation:none}
 .kbtn.reset{width:28px;padding:0;font-size:10px}
 .kbtn[disabled]{opacity:.45;cursor:default;background:transparent;color:var(--vscode-descriptionForeground)}
 .kbtn[disabled]:hover{color:var(--vscode-descriptionForeground);background:transparent}
-@media (prefers-reduced-motion:reduce){.kctrl{transition:none}}
+@media (prefers-reduced-motion:reduce){.kctrl,.tabs button{transition:none}}
 .tip{position:absolute;display:none;min-width:130px;background:var(--vscode-menu-background);color:var(--vscode-menu-foreground);border:1px solid var(--vscode-menu-border);border-radius:4px;box-shadow:var(--vscode-widget-shadow);padding:6px 8px;font-size:11px;pointer-events:none;line-height:1.5;z-index:10}
 .tip .row{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
 .tip .row b{font-variant-numeric:tabular-nums;font-weight:600}
@@ -137,7 +137,8 @@ body.boss .rocket,body.boss .rocket.down{animation:none}
 .chart .candle line{stroke-width:1;vector-effect:non-scaling-stroke}
 .chart .candle line.up{stroke:var(--up)}
 .chart .candle line.down{stroke:var(--down)}
-.chart .candle rect.up{fill:var(--up);stroke:var(--up)}
+/* A 股惯例：阳线空心红（填背景色遮住穿过实体的影线）、阴线实心绿 */
+.chart .candle rect.up{fill:var(--vscode-editor-background);stroke:var(--up);stroke-width:1;vector-effect:non-scaling-stroke}
 .chart .candle rect.down{fill:var(--down);stroke:var(--down)}
 .msg{padding:24px;color:var(--vscode-descriptionForeground);text-align:center}
 .related{margin:8px 12px 0;border-top:1px solid var(--vscode-editorWidget-border);padding-top:6px}
@@ -223,7 +224,6 @@ ${INLINE_VIEW}
     if(!m)return;
     if(m.type==='data'){
       if(m.digits)pd=m.digits;
-      else if(m.code) pd=(/^[51]/.test(m.code)&&m.price!=null&&m.price<=10)?3:2;
       if(m.symbol!==sym){
         sym=m.symbol; lastShellKey=null; lastChartKey=null;
         state={tab:'分时',klines:{},klinesTs:{},klinesPending:{},kviews:{},maHide:{},news:null,newsError:null};
@@ -687,7 +687,7 @@ ${INLINE_VIEW}
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(()=>show(best,ev));
     });
-    svg.addEventListener('mouseleave',()=>{ lastIdx=-1; cross.style.display='none'; tip.style.display='none'; });
+    svg.addEventListener('mouseleave',()=>{ lastIdx=-1; cancelAnimationFrame(raf); cross.style.display='none'; tip.style.display='none'; });
   }
   function maSuffix(period){
     return period==='week'?'W':period==='month'?'M':'';
@@ -809,7 +809,7 @@ ${INLINE_VIEW}
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(()=>show(best,ev));
     });
-    svg.addEventListener('mouseleave',()=>{ lastIdx=-1; cross.style.display='none'; tip.style.display='none'; });
+    svg.addEventListener('mouseleave',()=>{ lastIdx=-1; cancelAnimationFrame(raf); cross.style.display='none'; tip.style.display='none'; });
     const lg=document.querySelector('.malegend');
     if(lg)lg.addEventListener('click',e=>{
       const s=e.target instanceof Element?e.target.closest('[data-k]'):null;

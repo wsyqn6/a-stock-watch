@@ -16,4 +16,25 @@ describe('renderSidebarHtml', () => {
   it('每次渲染使用不同 nonce', () => {
     expect(renderSidebarHtml()).not.toBe(renderSidebarHtml());
   });
+
+  it('非编辑态删除按钮不可见也不占键盘焦点', () => {
+    const html = renderSidebarHtml();
+    expect(html).toMatch(/\.del\{[^}]*visibility:hidden/);
+    expect(html).toMatch(/body\.editing \.del\{[^}]*visibility:visible/);
+  });
+
+  it('打新折叠头只响应自身键盘操作，刷新按钮冒泡不切换折叠', () => {
+    expect(renderSidebarHtml()).toContain('if(e.target!==ipoFold)return;');
+  });
+
+  it('拖拽落点用内阴影标记，不改变行高', () => {
+    const html = renderSidebarHtml();
+    expect(html).toContain('.row.drop{box-shadow:inset 0 2px 0 var(--vscode-focusBorder)}');
+  });
+
+  it('减少动态效果覆盖所有过渡', () => {
+    expect(renderSidebarHtml()).toContain(
+      '.row,.spark,.del,.pin,.top,.ipofold-title::before{transition:none}',
+    );
+  });
 });

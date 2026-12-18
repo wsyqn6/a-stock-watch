@@ -14,7 +14,7 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .row:hover{background:var(--vscode-list-hoverBackground)}
 .row:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
 .row.drag{opacity:.4}
-.row.drop{border-top:2px solid var(--vscode-focusBorder)}
+.row.drop{box-shadow:inset 0 2px 0 var(--vscode-focusBorder)}
 .handle{cursor:grab;flex:0 0 auto;margin-right:4px;color:var(--vscode-descriptionForeground);font-size:12px;user-select:none}
 .handle:active{cursor:grabbing}
 .left{flex:0 0 90px;width:90px;max-width:90px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px}
@@ -32,7 +32,7 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .gapmsg{display:none;flex:1;min-width:0;height:30px;align-items:center;justify-content:center;color:var(--vscode-descriptionForeground);font-size:11px;opacity:.75;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gapmsg.on{display:flex}
 .row:hover .spark polyline{stroke-width:1.6}
-@media (prefers-reduced-motion:reduce){.row,.spark{transition:none}}
+@media (prefers-reduced-motion:reduce){.row,.spark,.del,.pin,.top,.ipofold-title::before{transition:none}}
 .spark polyline{fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .spark path.area{fill:none;opacity:.8}
 .spark.up path.area{fill:url(#gUp)}
@@ -42,8 +42,8 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .spark.up polyline{stroke:var(--up)}
 .spark.down polyline{stroke:var(--down)}
 .spark.flat polyline{stroke:var(--vscode-descriptionForeground)}
-.del{flex:0 0 auto;max-width:0;overflow:hidden;color:var(--vscode-descriptionForeground);opacity:0;cursor:pointer;background:none;border:none;font-size:13px;padding:0;transition:max-width .15s ease,opacity .15s ease}
-body.editing .del{max-width:20px;margin-left:6px;padding:0 2px;opacity:.9}
+.del{flex:0 0 auto;max-width:0;overflow:hidden;visibility:hidden;color:var(--vscode-descriptionForeground);opacity:0;cursor:pointer;background:none;border:none;font-size:13px;padding:0;transition:max-width .15s ease,opacity .15s ease}
+body.editing .del{max-width:20px;margin-left:6px;padding:0 2px;opacity:.9;visibility:visible}
 .del:hover{color:var(--vscode-errorForeground)}
 .pin{flex:0 0 auto;max-width:0;overflow:hidden;color:var(--vscode-descriptionForeground);opacity:0;cursor:pointer;background:none;border:none;padding:0;line-height:0;transition:max-width .15s ease,opacity .15s ease}
 body.editing .pin{max-width:20px;margin-left:6px;padding:0 2px;opacity:.9}
@@ -242,6 +242,8 @@ export function renderSidebarHtml(): string {
   });
   ipoFold.addEventListener('click',()=>setIpoCollapsed(!ipoCollapsed));
   ipoFold.addEventListener('keydown',e=>{
+    // 刷新按钮在折叠头内部，键盘事件会冒泡上来；只认折叠头自身
+    if(e.target!==ipoFold)return;
     if(e.key==='Enter'||e.key===' '){e.preventDefault();setIpoCollapsed(!ipoCollapsed);}
   });
   function ipoRowHtml(it){

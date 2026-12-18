@@ -71,6 +71,26 @@ describe('renderDetailHtml', () => {
     }
   });
 
+  it('K 线阳线空心、阴线实心', () => {
+    const html = renderDetailHtml();
+    expect(html).toContain('.chart .candle rect.up{fill:var(--vscode-editor-background);stroke:var(--up)');
+    expect(html).toContain('.chart .candle rect.down{fill:var(--down);stroke:var(--down)}');
+  });
+
+  it('鼠标移出图表时取消排队中的十字线绘制', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    // 分时与 K 线两个 bind 都要取消待执行的 rAF，否则快速移出会残留提示
+    expect(code.match(/mouseleave',\(\)=>\{ lastIdx=-1; cancelAnimationFrame\(raf\)/g)).toHaveLength(2);
+  });
+
+  it('价格小数位只信 host 下发的 digits，不按价格猜', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    expect(code).toContain("if(m.digits)pd=m.digits;");
+    expect(code).not.toContain('m.price<=10');
+  });
+
   it('成交量子图右轴标出窗口峰值刻度', () => {
     const html = renderDetailHtml();
     expect(html).toContain('class="volax"');
