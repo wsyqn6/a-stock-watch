@@ -91,6 +91,33 @@ describe('renderDetailHtml', () => {
     expect(code).not.toContain('m.price<=10');
   });
 
+  it('K 线悬停提示带相对前收的涨跌幅', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    expect(html).toContain('c.prevClose');
+    expect(code).toContain("'<div class=\"row\"><span>涨跌幅</span>");
+  });
+
+  it('K 线加载失败提供重试入口', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    expect(code).toContain('class="retry" data-retry');
+    expect(html).toContain('.msg .retry{');
+    expect(code).toContain("t.closest('[data-retry]')");
+    expect(code).toContain('delete state.klines[c.p]');
+  });
+
+  it('相关资讯与图表具备键盘与无障碍语义', () => {
+    const html = renderDetailHtml();
+    const code = /<script nonce="[^"]*">([\s\S]*?)<\/script>/.exec(html)![1];
+    expect(code).toContain('role="button" tabindex="0" data-url=');
+    expect(code).toContain("app.addEventListener('keydown'");
+    expect(code).toContain('role="img" aria-label="分时走势图"');
+    expect(code).toContain("'K线图\" viewBox=\"0 0 '");
+    expect(html).toContain('.ritem:focus-visible{');
+    expect(html).toContain('.kbtn:focus-visible{');
+  });
+
   it('成交量子图右轴标出窗口峰值刻度', () => {
     const html = renderDetailHtml();
     expect(html).toContain('class="volax"');

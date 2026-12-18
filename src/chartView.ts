@@ -248,6 +248,8 @@ export interface KlineGeometry {
     wickY1: number;
     wickY2: number;
     cls: 'up' | 'down';
+    /** 前一根收盘价；首根缺失时 null，供悬停提示算涨跌幅 */
+    prevClose: number | null;
   })[];
   volBars: { x: number; w: number; y: number; h: number; cls: 'up' | 'down' }[];
   xTicks: { x: number; label: string }[];
@@ -320,7 +322,8 @@ export function layoutKlineView(
   const candles: KlineGeometry['candles'] = [];
   const volBars: KlineGeometry['volBars'] = [];
   for (let i = 0; i < slots; i++) {
-    const k = points[base + i];
+    const idx = base + i;
+    const k = points[idx];
     const x = x0 + i * cw + (cw - bw) / 2;
     const cls: 'up' | 'down' = k.close >= k.open ? 'up' : 'down';
     const bodyY = y(Math.max(k.open, k.close));
@@ -333,6 +336,7 @@ export function layoutKlineView(
       wickY1: y(k.high),
       wickY2: y(k.low),
       cls,
+      prevClose: idx > 0 ? points[idx - 1].close : null,
       date: k.date,
       open: k.open,
       close: k.close,

@@ -83,6 +83,14 @@ describe('layoutKlineView', () => {
     expect(g.candles[1].cls).toBe('down');
   });
 
+  it('exposes previous close for the change percentage', () => {
+    const tail = layoutKlineView(series, { start: 5, count: 3 }, 640, 276, 2)!;
+    expect(tail.candles[0].prevClose).toBe(series.points[4].close);
+    expect(tail.candles[1].prevClose).toBe(series.points[5].close);
+    const head = layoutKlineView(series, { start: 0, count: 3 }, 640, 276, 2)!;
+    expect(head.candles[0].prevClose).toBeNull();
+  });
+
   it('sizes volume bars by the max volume in the window', () => {
     const g = layoutKlineView(series, { start: 0, count: 20 }, 640, 276, 2)!;
     const maxBar = Math.max(...g.volBars.map((b) => b.h));

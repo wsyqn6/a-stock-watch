@@ -123,6 +123,7 @@ body.boss .rocket,body.boss .rocket.down{animation:none}
 .chart-wrap:hover .kctrl,.kctrl:focus-within{opacity:1}
 .kbtn{width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0;font-size:12px;line-height:1;font-family:inherit;color:var(--vscode-descriptionForeground);background:transparent;border:none;border-radius:3px;cursor:pointer}
 .kbtn:hover{color:var(--vscode-foreground);background:var(--vscode-list-hoverBackground)}
+.kbtn:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
 .kbtn.reset{width:28px;padding:0;font-size:10px}
 .kbtn[disabled]{opacity:.45;cursor:default;background:transparent;color:var(--vscode-descriptionForeground)}
 .kbtn[disabled]:hover{color:var(--vscode-descriptionForeground);background:transparent}
@@ -141,12 +142,16 @@ body.boss .rocket,body.boss .rocket.down{animation:none}
 .chart .candle rect.up{fill:var(--vscode-editor-background);stroke:var(--up);stroke-width:1;vector-effect:non-scaling-stroke}
 .chart .candle rect.down{fill:var(--down);stroke:var(--down)}
 .msg{padding:24px;color:var(--vscode-descriptionForeground);text-align:center}
+.msg .retry{margin-top:8px;padding:2px 10px;font:inherit;font-size:12px;color:var(--vscode-button-foreground);background:var(--vscode-button-background);border:none;border-radius:3px;cursor:pointer}
+.msg .retry:hover{background:var(--vscode-button-hoverBackground)}
+.msg .retry:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:1px}
 .related{margin:8px 12px 0;border-top:1px solid var(--vscode-editorWidget-border);padding-top:6px}
 .related h4{font-size:11px;color:var(--vscode-descriptionForeground);margin:0 0 4px;font-weight:600;letter-spacing:.3px}
 .relist{max-height:220px;overflow-y:auto}
 .relmsg{padding:8px 0;color:var(--vscode-descriptionForeground);font-size:12px}
 .ritem{display:flex;gap:6px;align-items:baseline;padding:4px 2px;cursor:pointer;border-radius:3px}
 .ritem:hover{background:var(--vscode-list-hoverBackground)}
+.ritem:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
 .ritem .t{font-size:11px;color:var(--vscode-descriptionForeground);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;width:38px;text-align:right}
 .ritem .tag{font-size:10px;padding:0 4px;border-radius:3px;line-height:14px;white-space:nowrap;flex:none}
 .ritem .tag.ann{color:#b07d1f;background:rgba(216,163,58,.16)}
@@ -165,6 +170,13 @@ ${INLINE_VIEW}
   app.addEventListener('click',e=>{
     const el=(e.target instanceof HTMLElement)?e.target.closest('.ritem'):null;
     if(el&&el.dataset.url) api.postMessage({type:'openUrl',url:el.dataset.url});
+  });
+  app.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    const el=(e.target instanceof HTMLElement)?e.target.closest('.ritem'):null;
+    if(!el||!el.dataset.url)return;
+    e.preventDefault();
+    api.postMessage({type:'openUrl',url:el.dataset.url});
   });
   const fmtVol=function(v){ if(v>=10000) return (v/10000).toFixed(2)+'万手'; return Math.round(v)+'手'; };
   const fmtAmt=function(v){ if(v>=1e12) return (v/1e12).toFixed(2)+'万亿'; if(v>=1e8) return (v/1e8).toFixed(2)+'亿'; if(v>=1e4) return (v/1e4).toFixed(2)+'万'; return Math.round(v); };
@@ -333,7 +345,7 @@ ${INLINE_VIEW}
     if(!items||!items.length) return '<div class="relmsg">暂无相关资讯</div>';
     return items.map(it=>{
       const cls2=it.kind==='公告'?'ann':'news';
-      return '<div class="ritem" data-url="'+esc(it.url)+'">'
+      return '<div class="ritem" role="button" tabindex="0" data-url="'+esc(it.url)+'">'
         +'<span class="t">'+formatEventTime(it.time)+'</span>'
         +'<span class="tag '+cls2+'">'+esc(it.kind)+'</span>'
         +'<span class="ti">'+esc(it.title)+'</span>'
@@ -442,7 +454,7 @@ ${INLINE_VIEW}
     const p=periodFor(state.tab);
     const K=state.klines[p];
     if(!K){ wrap.innerHTML='<div class="msg">加载K线…</div>'; return; }
-    if(K.error){ wrap.innerHTML='<div class="msg">'+esc(K.error)+'</div>'; return; }
+    if(K.error){ wrap.innerHTML='<div class="msg"><div>'+esc(K.error)+'</div><button type="button" class="retry" data-retry>重试</button></div>'; return; }
     const g=layoutKlineView(K,viewFor(p,K),w,h,pd,KLINE_CTRL_INSET);
     if(!g){ wrap.innerHTML='<div class="msg">暂无K线数据</div>'; return; }
     wrap.innerHTML=klineSVG(g,p);
@@ -524,11 +536,23 @@ ${INLINE_VIEW}
       if(c&&isZoomed(c.p,c.K))resetZoom(c.p);
     });
     wrap.addEventListener('click',ev=>{
-      const t=ev.target instanceof Element?ev.target.closest('[data-kz]'):null;
-      if(!t)return;
+      const t=ev.target instanceof Element?ev.target:null;
+      if(t&&t.closest('[data-retry]')){
+        const c=currentKline();
+        if(c){
+          // 清掉失败态回到加载中，强制重拉；不重置整个面板
+          delete state.klines[c.p];
+          lastChartKey=null;
+          requestKline(c.p);
+          render(last);
+        }
+        return;
+      }
+      const z=t?t.closest('[data-kz]'):null;
+      if(!z)return;
       const c=currentKline();
       if(!c)return;
-      const act=t.getAttribute('data-kz');
+      const act=z.getAttribute('data-kz');
       if(act==='reset'){ if(isZoomed(c.p,c.K))resetZoom(c.p); return; }
       zoomCenter(act==='in'?1/KLINE_ZOOM_STEP:KLINE_ZOOM_STEP);
     });
@@ -624,7 +648,7 @@ ${INLINE_VIEW}
     const limitDownEl=g.limitDownY!=null&&m.limitDown!=null?('<line class="lim limDown" x1="0" y1="'+g.limitDownY.toFixed(1)+'" x2="'+plotR+'" y2="'+g.limitDownY.toFixed(1)+'"></line><text class="limDown" x="0" y="'+(g.limitDownY-3).toFixed(1)+'">跌停 '+pf(m.limitDown)+'</text>'):'';
     const avgEndEl=g.avgLine&&lastPt.ay!=null?('<text class="avgEnd" x="'+plotR+'" y="'+(lastPt.ay-4).toFixed(1)+'" text-anchor="end">均价 '+(g.lastAvg!=null?pf(g.lastAvg):'')+'</text>'):'';
     return '<div class="tip" id="tip"></div>'+
-      '<svg class="chart" id="chart" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
+      '<svg class="chart" id="chart" role="img" aria-label="分时走势图" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
       gridV+gridH+yLab+volLab+
       '<g id="vol">'+bars+'</g>'+
       '<line class="base" x1="0" y1="'+g.baseY+'" x2="'+plotR+'" y2="'+g.baseY+'"></line>'+
@@ -731,8 +755,9 @@ ${INLINE_VIEW}
       '<button class="kbtn" data-kz="in" title="放大（滚轮向上）">+</button>'+
       '<button class="kbtn reset" data-kz="reset" title="复位（双击图表）"'+(zoomed?'':' disabled')+'>复位</button>'+
       '</div>';
+    const chartName=p==='week'?'周':p==='month'?'月':'日';
     return legend+'<div class="tip" id="tip"></div>'+
-      '<svg class="chart'+(g.view.count<total?' pannable':'')+'" id="chart" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
+      '<svg class="chart'+(g.view.count<total?' pannable':'')+'" id="chart" role="img" aria-label="'+chartName+'K线图" viewBox="0 0 '+g.width+' '+g.height+'" preserveAspectRatio="none">'+
       clip+gridH+yLab+volLab+
       '<g clip-path="url(#kclip)">'+
       '<g id="candles">'+candles+'</g>'+
@@ -771,11 +796,14 @@ ${INLINE_VIEW}
       placeMarks(g,closeY,pf(c.close),cxPos,c.date.slice(5));
       const suf=maSuffix(periodFor(state.tab));
       const fmtMa=function(v){return v==null?'—':pf(v);};
+      const pct=c.prevClose!=null?((c.close-c.prevClose)/c.prevClose)*100:null;
+      const pctCls=pct==null?'':cls(c.close,c.prevClose);
       tip.style.display='block';
       tip.innerHTML=
         '<div class="row"><span>'+c.date+'</span></div>'+
         '<div class="row"><span>开</span><b>'+pf(c.open)+'</b></div>'+
         '<div class="row"><span>收</span><b class="'+c.cls+'">'+pf(c.close)+'</b></div>'+
+        '<div class="row"><span>涨跌幅</span><b'+(pctCls?' class="'+pctCls+'"':'')+'>'+(pct==null?'—':sign(pct)+pct.toFixed(2)+'%')+'</b></div>'+
         '<div class="row"><span>高</span><b>'+pf(c.high)+'</b></div>'+
         '<div class="row"><span>低</span><b>'+pf(c.low)+'</b></div>'+
         g.maValues.map(function(mv){
