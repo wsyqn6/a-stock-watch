@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   buildTelegraphQuery,
   fmtPct,
@@ -222,5 +224,21 @@ describe('toTelegraphDisplayItem', () => {
 
   it('falls back to title when content empty', () => {
     expect(toTelegraphDisplayItem({ ...item, content: '' }, now).text).toBe('标题');
+  });
+});
+
+describe('telegraph view wiring', () => {
+  const src = readFileSync(join(import.meta.dir, '..', 'src', 'telegraphView.ts'), 'utf8');
+
+  it('下拉加载失败要有可见提示', () => {
+    expect(src).toContain("this.pushMore([], '加载失败，继续下拉重试')");
+    expect(src).toContain('if(m.error){foot(m.error);return;}');
+    expect(src).toContain('.foot.err{');
+  });
+
+  it('涨跌色统一走 --up/--down 令牌', () => {
+    expect(src).toContain(':root{--up:#E15241;--down:#2EA46E}');
+    expect(src).toContain('.chip.up{color:var(--up)');
+    expect(src).toContain('.chip.down{color:var(--down)');
   });
 });

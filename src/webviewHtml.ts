@@ -32,7 +32,7 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .gapmsg{display:none;flex:1;min-width:0;height:30px;align-items:center;justify-content:center;color:var(--vscode-descriptionForeground);font-size:11px;opacity:.75;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gapmsg.on{display:flex}
 .row:hover .spark polyline{stroke-width:1.6}
-@media (prefers-reduced-motion:reduce){.row,.spark,.del,.pin,.top,.ipofold-title::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.row,.spark,.del,.pin,.top,.ipofold-title::before{transition:none}.ipofold-refresh.loading svg{animation:none}}
 .spark polyline{fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .spark path.area{fill:none;opacity:.8}
 .spark.up path.area{fill:url(#gUp)}
@@ -81,6 +81,8 @@ body.editing .top{max-width:20px;margin-left:6px;padding:0 2px;opacity:.9}
 .ipofold-refresh{flex:0 0 auto;width:18px;height:18px;margin-left:auto;display:flex;align-items:center;justify-content:center;background:none;border:none;cursor:pointer;color:var(--vscode-descriptionForeground);border-radius:4px;opacity:.85;transition:opacity .12s ease,color .12s ease,background .12s ease}
 .ipofold-refresh:hover{opacity:1;color:var(--vscode-foreground);background:var(--vscode-list-hoverBackground)}
 .ipofold-refresh svg{vertical-align:middle;display:block}
+.ipofold-refresh.loading svg{animation:ipospin .8s linear infinite}
+@keyframes ipospin{to{transform:rotate(360deg)}}
 .ipo-body{overflow:hidden}
 .ipo.collapsed .ipo-body{display:none}
 .ipo-body .day{margin:4px 0 8px}
@@ -99,6 +101,7 @@ body.editing .top{max-width:20px;margin-left:6px;padding:0 2px;opacity:.9}
 .mind{display:block}
 .midx{display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer}
 .midx:hover{background:var(--vscode-list-hoverBackground)}
+.midx:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:-1px}
 .midx .iname{flex:0 0 52px;font-size:11px;color:var(--vscode-descriptionForeground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .midx .spark{height:24px}
 .midx .gapmsg{height:24px}
@@ -167,7 +170,7 @@ export function renderSidebarHtml(): string {
   let curPhase='';
   let lastMkSig='';
   function idxHtml(it){
-    return '<div class="midx" data-ix="'+it.sym+'" title="查看 '+it.short+' 走势">'+
+    return '<div class="midx" data-ix="'+it.sym+'" role="button" tabindex="0" title="查看 '+it.short+' 走势">'+
       '<span class="iname">'+it.short+'</span>'+
       '<span class="gapmsg"></span>'+
       '<svg class="spark flat" aria-hidden="true" viewBox="0 0 100 18" preserveAspectRatio="none"></svg>'+
@@ -220,7 +223,13 @@ export function renderSidebarHtml(): string {
       lastMkSig=sig;
       marketEl.innerHTML='<div class="mind">'+m.indices.map(idxHtml).join('')+'</div>'+mkBarHtml(m.breadth);
       marketEl.querySelectorAll('.midx').forEach(el=>{
-        el.addEventListener('click',()=>api.postMessage({type:'openDetail',symbol:el.dataset.ix}));
+        const open=()=>api.postMessage({type:'openDetail',symbol:el.dataset.ix});
+        el.addEventListener('click',open);
+        el.addEventListener('keydown',e=>{
+          if(e.key!=='Enter'&&e.key!==' ')return;
+          e.preventDefault();
+          open();
+        });
       });
     }
     setMkValues(m);
@@ -238,6 +247,7 @@ export function renderSidebarHtml(): string {
   ipoRefreshBtn.innerHTML=REFRESH_SVG;
   ipoRefreshBtn.addEventListener('click',(e)=>{
     e.stopPropagation();
+    ipoRefreshBtn.classList.add('loading');
     api.postMessage({type:'ipoRefresh'});
   });
   ipoFold.addEventListener('click',()=>setIpoCollapsed(!ipoCollapsed));
@@ -265,6 +275,7 @@ export function renderSidebarHtml(): string {
     return '<div class="day">'+head+body+'</div>';
   }
   function renderIpo(m){
+    ipoRefreshBtn.classList.remove('loading');
     ipoEl.style.display=m.show?'':'none';
     if(!m.show)return;
     if(m.error){ipoBody.innerHTML='<div class="warn">'+esc(m.error)+'</div>';ipoCount.textContent='';return;}
@@ -280,6 +291,11 @@ export function renderSidebarHtml(): string {
       const ns=td.stocks?td.stocks.length:0;
       const nb=td.bonds?td.bonds.length:0;
       if(ns||nb)todayInfo='今日股 '+ns+' · 债 '+nb;
+    }
+    // 今日无申购但未来几天有时，折叠态也要透出总量，否则看不出里面还有内容
+    if(!todayInfo){
+      const total=days.reduce((n,d)=>n+(d.stocks?d.stocks.length:0)+(d.bonds?d.bonds.length:0),0);
+      if(total>0)todayInfo='未来'+days.length+'日 '+total+' 项';
     }
     ipoCount.textContent=todayInfo;
     ipoBody.innerHTML=days.map(ipoDayHtml).join('');

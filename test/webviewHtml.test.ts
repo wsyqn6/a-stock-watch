@@ -37,4 +37,19 @@ describe('renderSidebarHtml', () => {
       '.row,.spark,.del,.pin,.top,.ipofold-title::before{transition:none}',
     );
   });
+
+  it('大盘指数行可键盘打开详情', () => {
+    const html = renderSidebarHtml();
+    expect(html).toContain('class="midx" data-ix="\'+it.sym+\'" role="button" tabindex="0"');
+    expect(html).toContain("if(e.key!=='Enter'&&e.key!==' ')return;");
+    expect(html).toContain('.midx:focus-visible{');
+  });
+
+  it('打新折叠态透出未来申购总数，刷新有加载反馈', () => {
+    const html = renderSidebarHtml();
+    expect(html).toContain("todayInfo='未来'+days.length+'日 '+total+' 项';");
+    expect(html).toContain("ipoRefreshBtn.classList.add('loading');");
+    expect(html).toContain("ipoRefreshBtn.classList.remove('loading');");
+    expect(html).toContain('.ipofold-refresh.loading svg{animation:ipospin');
+  });
 });

@@ -38,6 +38,8 @@ const HISTORY_RN = 20;
 const MAX_ITEMS = 200;
 
 const CSS = `
+:root{--up:#E15241;--down:#2EA46E}
+@media (prefers-color-scheme: light){:root{--up:#C73E2E;--down:#2F8F5B}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-foreground);padding:0 4px 8px}
 .row{position:relative;padding:6px 8px 6px 11px;border-bottom:1px solid var(--vscode-panel-border)}
@@ -46,26 +48,27 @@ body{font-family:var(--vscode-font-family);font-size:13px;color:var(--vscode-for
 .row.lvl-a{--imp-color:#d0372d}
 .row.lvl-b{--imp-color:#ed9a2e}
 .meta{display:flex;align-items:baseline;gap:6px;font-size:11px;color:var(--vscode-descriptionForeground);margin-bottom:2px}
- .meta .time{font-variant-numeric:tabular-nums;flex:0 0 auto}
- .meta .time.new{color:var(--vscode-textLink-foreground);font-weight:600}
- .meta .time.fresh{color:var(--vscode-foreground)}
- .meta .reading{margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums}
- .meta .reading.warm{color:#ed9a2e}
- .meta .reading.hot{color:#d0372d;font-weight:700}
- .badge{flex:0 0 auto;font-size:10px;font-weight:700;line-height:1.2;padding:1px 4px;border-radius:2px;color:#fff;background:var(--imp-color,#d0372d)}
+.meta .time{font-variant-numeric:tabular-nums;flex:0 0 auto}
+.meta .time.new{color:var(--vscode-textLink-foreground);font-weight:600}
+.meta .time.fresh{color:var(--vscode-foreground)}
+.meta .reading{margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.meta .reading.warm{color:#ed9a2e}
+.meta .reading.hot{color:#d0372d;font-weight:700}
+.badge{flex:0 0 auto;font-size:10px;font-weight:700;line-height:1.2;padding:1px 4px;border-radius:2px;color:#fff;background:var(--imp-color,#d0372d)}
 .row.lvl-b .badge{color:#ed9a2e;background:rgba(237,154,46,.16)}
- .row.imp .text,.text.bold{font-weight:600}
- .text{line-height:1.45;word-break:break-word}
- .text .lead{font-weight:600;color:var(--vscode-textLink-foreground)}
- .daysep{position:sticky;top:0;z-index:1;font-size:10px;color:var(--vscode-descriptionForeground);padding:4px 8px 3px;background:var(--vscode-sideBar-background);border-bottom:1px solid var(--vscode-panel-border)}
- .subjects{margin-top:3px;font-size:10px;line-height:1.3;color:var(--vscode-descriptionForeground)}
+.row.imp .text,.text.bold{font-weight:600}
+.text{line-height:1.45;word-break:break-word}
+.text .lead{font-weight:600;color:var(--vscode-textLink-foreground)}
+.daysep{position:sticky;top:0;z-index:1;font-size:10px;color:var(--vscode-descriptionForeground);padding:4px 8px 3px;background:var(--vscode-sideBar-background);border-bottom:1px solid var(--vscode-panel-border)}
+.subjects{margin-top:3px;font-size:10px;line-height:1.3;color:var(--vscode-descriptionForeground)}
 .stocks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .chip{font-size:11px;line-height:1;padding:2px 6px;border-radius:3px;border:1px solid;font-variant-numeric:tabular-nums}
-.chip.up{color:#d0372d;border-color:rgba(208,55,45,.35);background:rgba(208,55,45,.08)}
-.chip.down{color:#089981;border-color:rgba(8,153,129,.35);background:rgba(8,153,129,.08)}
+.chip.up{color:var(--up);border-color:color-mix(in srgb,var(--up) 35%,transparent);background:color-mix(in srgb,var(--up) 8%,transparent)}
+.chip.down{color:var(--down);border-color:color-mix(in srgb,var(--down) 35%,transparent);background:color-mix(in srgb,var(--down) 8%,transparent)}
 .chip.flat{color:var(--vscode-descriptionForeground);border-color:var(--vscode-panel-border)}
 .msg{padding:12px;color:var(--vscode-descriptionForeground);text-align:center}
 .foot{padding:10px 8px;color:var(--vscode-descriptionForeground);font-size:11px;text-align:center}
+.foot.err{color:var(--vscode-editorWarning-foreground)}
 .warn{padding:6px 12px;color:var(--vscode-editorWarning-foreground);font-size:12px;line-height:1.4;word-break:break-all}
 `;
 
@@ -177,7 +180,7 @@ export class TelegraphView implements vscode.WebviewViewProvider, vscode.Disposa
   }
 
   /** 仅把增量（更旧的历史）追加推给 webview，不重建整列表，避免滚动跳顶。 */
-  private pushMore(items: TelegraphItem[]): void {
+  private pushMore(items: TelegraphItem[], error?: string): void {
     if (!this.view || !this.view.visible) {
       return;
     }
@@ -185,6 +188,7 @@ export class TelegraphView implements vscode.WebviewViewProvider, vscode.Disposa
       type: 'more',
       items: this.toDisplayItems(items),
       hasMore: this.hasMore,
+      error: error ?? null,
     });
   }
 
@@ -237,8 +241,8 @@ export class TelegraphView implements vscode.WebviewViewProvider, vscode.Disposa
       const delta = this.items.filter((i) => !prevIds.has(i.id));
       this.pushMore(delta);
     } catch {
-      // 保留现有数据，允许下次重试；仅清除 loading 态
-      this.pushMore([]);
+      // 保留现有数据，给出可见反馈；下一次滚动会重新触发加载
+      this.pushMore([], '加载失败，继续下拉重试');
     } finally {
       this.loadingMore = false;
     }
@@ -289,10 +293,11 @@ export class TelegraphView implements vscode.WebviewViewProvider, vscode.Disposa
      }
      return html;
    }
-  function foot(){
+  function foot(fail){
     let f=root.querySelector('.foot');
     if(!f){f=document.createElement('div');f.className='foot';root.appendChild(f);}
-    f.textContent=loadingMore?'加载中…':(hasMore?'':'没有更多了');
+    f.textContent=loadingMore?'加载中…':fail?fail:(hasMore?'':'没有更多了');
+    f.classList.toggle('err',!!fail);
   }
   function applyData(m){
     loadingMore=false;
@@ -312,6 +317,7 @@ export class TelegraphView implements vscode.WebviewViewProvider, vscode.Disposa
    function appendMore(m){
      loadingMore=false;
      hasMore=m.hasMore!==false;
+     if(m.error){foot(m.error);return;}
      const items=m.items||[];
      if(items.length){
        const f=root.querySelector('.foot');
